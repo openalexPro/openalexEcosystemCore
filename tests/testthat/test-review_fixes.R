@@ -64,5 +64,6 @@ test_that("write_dataset_json() keeps full precision", {
 
 test_that("OpenAlex fields missing from openalexPro's schema are not extra columns (S5)", {
   wf <- works_fields()
-  expect_true(all(c("institution_assertions", "abstract_inverted_index_v3") %in% wf$field))
+  expect_true(all(c("institution_assertions", "abstract_inverted_index_v3", "parent_works", "is_pulled",
+                    "content_urls") %in% wf$field))
 })
