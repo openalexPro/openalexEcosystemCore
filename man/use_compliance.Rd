@@ -24,8 +24,8 @@ STANDARD.md, and never overwrites an existing file.
 \details{
 \itemize{
 \item \code{Config/openalexPro/standard} in \code{DESCRIPTION} (P2a), and openalexStandard
-and openalexAPI in Suggests and Remotes (with usethis, if installed; else a
-message);
+and openalexAPI in Suggests and Remotes (with the desc package, if
+installed; else a message), whether or not they are installed;
 \item writers and transformers: \code{R/example_corpus.R} with a stub of
 \verb{<prefix>_example_corpus(out)} to fill in (P7), and
 \code{tests/testthat/test-compliance.R} running \code{expect_compliant_corpus()} and

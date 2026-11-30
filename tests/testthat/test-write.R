@@ -43,6 +43,12 @@ test_that("use_compliance() scaffolds without overwriting", {
   expect_true(all(c("DESCRIPTION", "tests/testthat/test-compliance.R", ".github/workflows/compliance.yml") %in% done))
   expect_equal(readLines(file.path(p, "R", "example_corpus.R")), "x")
   expect_true(any(grepl("Config/openalexPro/standard", readLines(file.path(p, "DESCRIPTION")))))
+  if (requireNamespace("desc", quietly = TRUE)) {
+    dsc <- desc::desc(file = file.path(p, "DESCRIPTION"))
+    expect_true(all(c("openalexStandard", "openalexAPI") %in% dsc$get_deps()$package))
+    expect_setequal(dsc$get_remotes(), c("openalexStandard=openalexPro/openalexPro_Ecosystem/pkg/openalexStandard",
+                                         "openalexAPI=openalexPro/openalexAPI"))
+  }
   expect_length(suppressMessages(use_compliance(p, prefix = "foo")), 0)
 })
 

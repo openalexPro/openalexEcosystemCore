@@ -4,8 +4,8 @@
 #' STANDARD.md, and never overwrites an existing file.
 #'
 #' - `Config/openalexPro/standard` in `DESCRIPTION` (P2a), and openalexStandard
-#'   and openalexAPI in Suggests and Remotes (with usethis, if installed; else a
-#'   message);
+#'   and openalexAPI in Suggests and Remotes (with the desc package, if
+#'   installed; else a message), whether or not they are installed;
 #' - writers and transformers: `R/example_corpus.R` with a stub of
 #'   `<prefix>_example_corpus(out)` to fill in (P7), and
 #'   `tests/testthat/test-compliance.R` running `expect_compliant_corpus()` and
@@ -46,15 +46,17 @@ use_compliance <- function(path = ".", prefix = NULL, kind = NULL) {
   have <- trimws(sub("\\(.*$", "", unlist(strsplit(c(d$Suggests, d$Imports, d$Depends, ""), ","))))
   need <- setdiff(sugg, have)
   if (length(need)) {
-    if (requireNamespace("usethis", quietly = TRUE)) {
-      # openalexAPI is on GitHub only (openalexStandard also on the openalexpro
-      # r-universe): add both to Remotes, so pak installs them from GitHub
+    if (requireNamespace("desc", quietly = TRUE)) {
+      # Written directly: usethis refuses packages that are not installed.
+      # openalexAPI is on GitHub only, openalexStandard also on the openalexpro
+      # r-universe; both go to Remotes (named, so pak matches them).
       remotes <- c(openalexStandard = "openalexPro/openalexPro_Ecosystem/pkg/openalexStandard",
                    openalexAPI = "openalexPro/openalexAPI")
-      usethis::with_project(path, for (s in need) {
-        if (s %in% names(remotes)) usethis::use_dev_package(s, "Suggests", remote = remotes[[s]])
-        else usethis::use_package(s, "Suggests")
-      }, quiet = TRUE)
+      dsc <- desc::desc(file = file.path(path, "DESCRIPTION"))
+      for (s in need) dsc$set_dep(s, "Suggests")
+      rem <- remotes[intersect(need, names(remotes))]
+      if (length(rem)) dsc$add_remotes(paste0(names(rem), "=", rem))
+      dsc$write()
       done <- unique(c(done, "DESCRIPTION"))
     } else message("Add to Suggests in DESCRIPTION: ", paste(need, collapse = ", "))
   }
