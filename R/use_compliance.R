@@ -47,7 +47,8 @@ use_compliance <- function(path = ".", prefix = NULL, kind = NULL) {
   need <- setdiff(sugg, have)
   if (length(need)) {
     if (requireNamespace("usethis", quietly = TRUE)) {
-      # openalexStandard and openalexAPI are on GitHub only: also add them to Remotes
+      # openalexAPI is on GitHub only (openalexStandard also on the openalexpro
+      # r-universe): add both to Remotes, so pak installs them from GitHub
       remotes <- c(openalexStandard = "openalexPro/openalexPro_Ecosystem/pkg/openalexStandard",
                    openalexAPI = "openalexPro/openalexAPI")
       usethis::with_project(path, for (s in need) {
