@@ -144,3 +144,10 @@ id_format_regex <- function(fmt) {
   ph <- c(rep("[^/:]+", n - 1L), "[^/]+")
   paste0("^", paste0(c(rbind(esc[-length(esc)], ph)), collapse = ""), esc[length(esc)], "$")
 }
+
+# Not a valid folder name on all platforms (L3): empty, reserved characters,
+# trailing dot or space, or a Windows device name.
+invalid_folder_name <- function(x) {
+  !nzchar(x) | x %in% c(".", "..") | grepl('[<>:"/\\\\|?*[:cntrl:]]', x) | grepl("[. ]$", x) |
+    toupper(sub("\\..*$", "", x)) %in% c("CON", "PRN", "AUX", "NUL", paste0("COM", 1:9), paste0("LPT", 1:9))
+}

@@ -70,7 +70,7 @@ rel_path <- function(to, from_dir) {
 #' @return The path of the file, invisibly.
 #' @export
 write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
-  if (!grepl("^[A-Za-z0-9._-]+$", name) || name %in% c(".", "..")) stop("`name` must be a plain folder name (L3).", call. = FALSE)
+  if (length(name) != 1L || invalid_folder_name(name)) stop("`name` must be a valid folder name on all platforms (L3).", call. = FALSE)
   links <- as.data.frame(links, stringsAsFactors = FALSE)
   for (c in c("origin", "target", "link_type", "relation")) {
     if (!c %in% names(links)) stop("`links` needs a `", c, "` column (K1).", call. = FALSE)

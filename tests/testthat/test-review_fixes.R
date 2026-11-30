@@ -67,3 +67,11 @@ test_that("OpenAlex fields missing from openalexPro's schema are not extra colum
   expect_true(all(c("institution_assertions", "abstract_inverted_index_v3", "parent_works", "is_pulled",
                     "content_urls") %in% wf$field))
 })
+
+test_that("write_links accepts any partition name that is valid on all platforms (L3)", {
+  out <- withr::local_tempdir()
+  empty <- data.frame(origin = character(), target = character(), link_type = character(), relation = character())
+  expect_no_error(write_links(empty, out, "coral reefs (2020)", corpus_ids = character()))
+  expect_error(write_links(empty, out, "a/b", corpus_ids = character()), "L3")
+  expect_error(write_links(empty, out, "trailing.", corpus_ids = character()), "L3")
+})

@@ -71,9 +71,7 @@ check_layout <- function(dir, files, schemas) {
   top <- top[!grepl("^[_.]", top)]
   bad_top <- top[!grepl("^query=", top)]
   names_ <- sub("^query=", "", partitions(dir))
-  invalid <- names_[!nzchar(names_) | grepl('[<>:"/\\\\|?*[:cntrl:]]', names_) |
-                      grepl("[. ]$", names_) |
-                      toupper(sub("\\..*$", "", names_)) %in% c("CON", "PRN", "AUX", "NUL", paste0("COM", 1:9), paste0("LPT", 1:9))]
+  invalid <- names_[invalid_folder_name(names_)]
   all_files <- list.files(dir, recursive = TRUE, all.files = TRUE)
   stray <- all_files[!grepl("\\.parquet$", all_files) & !grepl("^[_.]", basename(all_files))]
   keys <- unique(c("query", sub("=.*$", "", unlist(regmatches(names(schemas), gregexpr("[^/]+=[^/]*", names(schemas)))))))
