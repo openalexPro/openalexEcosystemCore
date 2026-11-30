@@ -61,3 +61,8 @@ test_that("write_dataset_json() keeps full precision", {
   write_dataset_json(d, "x", "1", "zenodo", type = "annotation", method = list(threshold = 0.123456789))
   expect_equal(jsonlite::read_json(file.path(d, "_dataset.json"))$method$threshold, 0.123456789)
 })
+
+test_that("OpenAlex fields missing from openalexPro's schema are not extra columns (S5)", {
+  wf <- works_fields()
+  expect_true(all(c("institution_assertions", "abstract_inverted_index_v3") %in% wf$field))
+})
