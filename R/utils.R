@@ -130,8 +130,6 @@ has_prefix <- function(x, prefix = NULL) {
   Reduce(`|`, lapply(pre, function(p) startsWith(x, paste0(p, "_"))))
 }
 
-`%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
-
 sha256_file <- function(f) unname(tools::sha256sum(f))
 
 # Regex from an id template: `<...>` placeholders match one part (no `/`); the

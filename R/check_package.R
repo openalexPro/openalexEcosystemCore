@@ -137,7 +137,7 @@ detect_kind <- function(pkg, exports) {
   if (grepl("^openalexImport", pkg)) k <- c(k, "writer")
   if (grepl("^openalexExport", pkg)) k <- c(k, "consumer")
   if (!length(k) && any(grepl("_example_corpus$", exports))) k <- "writer"
-  unique(k %||% "consumer")
+  if (length(k)) unique(k) else "consumer"
 }
 
 package_prefix <- function(pkg, exports) {
