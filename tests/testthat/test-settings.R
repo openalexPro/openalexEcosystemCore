@@ -88,6 +88,16 @@ test_that("api_key holds the keyring entry name; eco_key() reads the key", {
   expect_null(eco_key("tpkg"))
 })
 
+test_that("eco_check_key passes keys, refuses missing ones when required", {
+  local_settings()
+  expect_identical(eco_check_key("k", "tpkg"), "k")
+  expect_null(eco_check_key(NULL, "tpkg", required = FALSE))
+  expect_null(eco_check_key("", "tpkg", required = FALSE))
+  expect_error(eco_check_key(NULL, "tpkg"), "key_set\\(\"API_tpkg\"\\)")
+  expect_error(eco_check_key(NA_character_, "tpkg"), "No API key")
+  expect_error(eco_check_key(c("a", "b"), "tpkg", required = FALSE), "single string")
+})
+
 test_that("eco_list shows values and sources", {
   local_settings()
   eco_set("tpkg", verbose = FALSE)

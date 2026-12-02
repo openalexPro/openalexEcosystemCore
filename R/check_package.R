@@ -1,6 +1,6 @@
 #' Check an R package source against STANDARD.md
 #'
-#' Checks the package rules (P1-P7) from `DESCRIPTION`, `NAMESPACE` and the
+#' Checks the package rules (P1-P9) from `DESCRIPTION`, `NAMESPACE` and the
 #' source, works out which kinds of package it is (writer, consumer,
 #' transformer, annotator; STANDARD.md section 8), and flags code to review for
 #' A1 and A3. Works for any package, in the ecosystem or not.
@@ -48,6 +48,22 @@ check_package <- function(path, kind = NULL, manifest = NULL) {
   p6a <- if (length(should)) res("P6a", "fail", should, "add them")
   else res("P6a", "pass", "CITATION.cff; pkgdown (dev/main branches not checked)")
 
+  # P8: settings via openalexEcosystemCore, keys only as keyring entry names
+  own <- paste(unique(c(pkg, prefix)), collapse = "|")
+  no_str <- gsub("\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])*'", "\"\"", code$text) # string contents removed
+  bad_set <- union(grep(paste0("getOption\\(\\s*[\"'](", own, ")\\b|options\\(\\s*(", own, ")\\b"), code$text),
+                   grep("keyring::key_set", no_str, fixed = TRUE))
+  env_reads <- union(grep("Sys\\.getenv\\(\\s*[\"']", code$text), grep("keyring::key_get", no_str, fixed = TRUE))
+  env_reads <- env_reads[!grepl("Sys\\.getenv\\(\\s*[\"'](HOME|TESTTHAT|NOT_CRAN|CI|R_[A-Z_]+|DUCKDB_R_HOME|TMPDIR)[\"']", code$text[env_reads])]
+  p8 <- if (length(bad_set)) res("P8", "fail", paste("own options, env vars or stored keys:", show(code$where[bad_set])),
+                                 "register settings with openalexEcosystemCore::eco_register(); keys via eco_key()")
+  else if (length(env_reads)) res("P8", "manual", paste("review environment variable and keyring reads (settings belong in eco_*, keys via eco_key()):", show(code$where[env_reads])))
+  else res("P8", "pass", if (any(grepl("eco_register(", code$text, fixed = TRUE))) "settings registered with eco_register()" else "no own settings found")
+  r_floor <- regmatches(deps, regexpr("\\bR\\s*\\(\\s*>=\\s*[0-9.]+", deps))
+  p9 <- if (!length(r_floor)) res("P9", "fail", "no R version floor", "declare `R (>= 4.5)` in Depends")
+  else if (package_version(sub("^.*>=\\s*", "", r_floor)) < "4.5") res("P9", "fail", paste0("`", r_floor, ")`"), "declare `R (>= 4.5)`")
+  else res("P9", "pass", paste0("`", r_floor, ")`"))
+
   ex_name <- if (!is.null(prefix)) paste0(prefix, "_example_corpus")
   has_ex <- if (!is.null(ex_name)) ex_name %in% exports else any(grepl("_example_corpus$", exports))
   writes_ids <- grep("openalex\\.org/W|\"\\^W|startsWith\\([^)]*openalex\\.org", code$text)
@@ -67,7 +83,7 @@ check_package <- function(path, kind = NULL, manifest = NULL) {
       if (length(hit)) res("P4", "pass", paste("test:", tests$where[hit[1]]))
       else res("P4", "fail", "no test calls `openalexAPI::prepare_corpus()`", "add one on the example corpus (P7)")
     },
-    p6, p6a,
+    p6, p6a, p8, p9,
     if (is("annotator")) {
       an <- if (!is.null(prefix)) paste0(prefix, "_example_annotation")
       if (!is.null(an) && an %in% exports) res("P7a", "pass", paste0("`", an, "()`"))

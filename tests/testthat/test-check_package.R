@@ -20,6 +20,17 @@ test_that("P2 floor, P6 manifest and SHOULD levels", {
   expect_equal(check_package(p, manifest = m)$status[check_package(p, manifest = m)$rule == "P6"], "fail")
 })
 
+test_that("P8 settings via openalexEcosystemCore, P9 R floor", {
+  st <- function(files) { r <- check_package(fake_pkg("someReader", files = files)); r$status[r$rule == "P8"] }
+  expect_equal(st(list("R/a.R" = 'k <- getOption("someReader")$api_key')), "fail")
+  expect_equal(st(list("R/a.R" = "keyring::key_set('API_x')")), "fail")
+  expect_equal(st(list("R/a.R" = 'message("store it with keyring::key_set(\\"API_x\\")")')), "pass")
+  expect_equal(st(list("R/a.R" = 'k <- Sys.getenv("MY_TOKEN")')), "manual")
+  expect_equal(st(list("R/a.R" = 'v <- Sys.getenv("NOT_CRAN")')), "pass")
+  r <- check_package(fake_pkg("someReader"))
+  expect_equal(r$status[r$rule == "P9"], "fail")
+})
+
 test_that("A3 flags OpenAlex-only id handling for review", {
   p <- fake_pkg("someReader", files = list("R/a.R" = 'x <- grepl("^W", id)'))
   expect_equal(check_package(p)$status[check_package(p)$rule == "A2"], "manual")

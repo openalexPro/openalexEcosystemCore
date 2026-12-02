@@ -37,6 +37,8 @@ P6,MUST,6,writer;consumer;transformer;annotator,yes,MIT licence; listed in repos
 P6a,SHOULD,6,writer;consumer;transformer;annotator,partly,CITATION.cff; pkgdown site; dev/main branches
 P7,MUST,6,writer;transformer,yes,Exports `<prefix>_example_corpus(out)`
 P7a,MUST,6,annotator,yes,"Exports `<prefix>_example_annotation(out, corpus)`"
+P8,MUST,6,writer;consumer;transformer;annotator,partly,Settings and API keys via openalexEcosystemCore
+P9,MUST,6,writer;consumer;transformer;annotator,yes,R (>= 4.5)
 K1,MUST,7,writer;transformer,yes,Link table with the required columns and link types
 K2,MUST,7,writer;transformer,yes,Link table exists even with zero rows
 K4,MUST,7,writer;transformer,yes,Link ends use one identifier form

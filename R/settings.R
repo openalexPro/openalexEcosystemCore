@@ -221,6 +221,30 @@ eco_key <- function(pkg, name = "api_key") {
   if (is.character(key) && length(key) == 1 && nzchar(key)) key
 }
 
+#' Check an API key argument
+#'
+#' For the `api_key` argument of a package function, usually defaulting to
+#' [eco_key()]. A missing key (`NULL` or `""`) is an error when `required`,
+#' with a message that names the keyring entry to fill.
+#'
+#' @param key The key given.
+#' @param pkg Package name.
+#' @param name Setting that holds the keyring entry name.
+#' @param required Whether a key is needed.
+#' @return `key`, or `NULL` when it is missing and not `required`.
+#' @export
+eco_check_key <- function(key, pkg, name = "api_key", required = TRUE) {
+  if (!is.null(key) && !(is.character(key) && length(key) == 1)) {
+    stop("`api_key` must be NULL or a single string.", call. = FALSE)
+  }
+  if (!is.null(key) && !is.na(key) && nzchar(key)) return(key)
+  if (!required) return(NULL)
+  entry <- eco_get(pkg, name)
+  stop("No API key: give `api_key`, store it with `keyring::key_set(\"", entry,
+       "\")`, or choose another keyring entry with `openalexEcosystemCore::eco_set(\"",
+       pkg, "\", ", name, " = \"<entry>\")`.", call. = FALSE)
+}
+
 #' Check helpers for [eco_setting()]
 #'
 #' @param x Value.
