@@ -1,5 +1,7 @@
 # openalexEcosystemCore (development)
 
+* Agent skills (#7): `skill_list()` and `skill_install()` list and install package skills (`inst/skills/`) and the ecosystem skills of the root repository (`skills/`, downloaded from `main` or `rev`) for Claude, Codex, Gemini, `.agents` or as zip; `check_skills()` and `expect_valid_skills()` check them; `check_package()` checks STANDARD P11. Ships its own skill `openalex-ecosystemcore`.
+
 * **Breaking:** argument names follow STANDARD P10: `compliance_report(output =)` (was `out_dir`), `standard_example_corpus(output)` and `eco_copy_partitions(project_folder, output)` (were `out`). `check_package()` checks P10.
 
 * Shared helpers that replace copies in the ecosystem packages: `eco_duckdb()`,

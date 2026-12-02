@@ -1,6 +1,6 @@
 #' Check an R package source against STANDARD.md
 #'
-#' Checks the package rules (P1-P10) from `DESCRIPTION`, `NAMESPACE` and the
+#' Checks the package rules (P1-P11) from `DESCRIPTION`, `NAMESPACE` and the
 #' source, works out which kinds of package it is (writer, consumer,
 #' transformer, annotator; STANDARD.md section 8), and flags code to review for
 #' A1 and A3. Works for any package, in the ecosystem or not.
@@ -67,6 +67,16 @@ check_package <- function(path, kind = NULL, manifest = NULL) {
   p10 <- if (length(old)) res("P10", "fail", paste("arguments with old names:", show(old)),
                               paste("rename:", paste(names(argument_names()), "->", argument_names(), collapse = ", ")))
   else res("P10", "pass", "argument names follow P10")
+  sk_dir <- file.path(path, "inst", "skills")
+  sk <- basename(list.dirs(sk_dir, recursive = FALSE))
+  sk_pre <- paste0("openalex-", tolower(sub("^openalex", "", pkg)))
+  sk_bad <- if (length(sk)) check_skills(sk_dir)
+  sk_name <- sk[sk != sk_pre & !startsWith(sk, paste0(sk_pre, "-"))]
+  p11 <- if (!length(sk)) res("P11", "fail", "no skills in `inst/skills/`", paste0("add `inst/skills/", sk_pre, "/SKILL.md`"))
+  else if (nrow(sk_bad) || length(sk_name)) res("P11", "fail",
+    c(if (nrow(sk_bad)) paste0(sk_bad$skill, ": ", sk_bad$problem),
+      if (length(sk_name)) paste0("names not `", sk_pre, "[-<topic>]`: ", show(sk_name))), "fix with check_skills()")
+  else res("P11", "pass", show(sk))
 
   ex_name <- if (!is.null(prefix)) paste0(prefix, "_example_corpus")
   has_ex <- if (!is.null(ex_name)) ex_name %in% exports else any(grepl("_example_corpus$", exports))
@@ -87,7 +97,7 @@ check_package <- function(path, kind = NULL, manifest = NULL) {
       if (length(hit)) res("P4", "pass", paste("test:", tests$where[hit[1]]))
       else res("P4", "fail", "no test calls `openalexAPI::prepare_corpus()`", "add one on the example corpus (P7)")
     },
-    p6, p6a, p8, p9, p10,
+    p6, p6a, p8, p9, p10, p11,
     if (is("annotator")) {
       an <- if (!is.null(prefix)) paste0(prefix, "_example_annotation")
       if (!is.null(an) && an %in% exports) res("P7a", "pass", paste0("`", an, "()`"))

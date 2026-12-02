@@ -90,3 +90,14 @@ test_that("P10 flags old argument names of exported functions only", {
   expect_match(r$evidence, "f(project_dir)", fixed = TRUE)
   expect_false(grepl("g(out)", r$evidence, fixed = TRUE)) # g is not exported
 })
+
+test_that("P11 wants valid skills named after the package", {
+  st <- function(files) { r <- check_package(fake_pkg("openalexFoo", files = files)); r[r$rule == "P11", ] }
+  expect_equal(st(list())$status, "fail")
+  ok <- c("---", "name: openalex-foo-search", "description: Search.", "---")
+  expect_equal(st(list("inst/skills/openalex-foo-search/SKILL.md" = ok))$status, "pass")
+  bad <- c("---", "name: openalex-bar", "description: Bar.", "---")
+  r <- st(list("inst/skills/openalex-bar/SKILL.md" = bad))
+  expect_equal(r$status, "fail")
+  expect_match(r$evidence, "openalex-foo")
+})

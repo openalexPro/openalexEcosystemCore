@@ -20,7 +20,7 @@ A data frame of results, as \code{\link[=check_corpus]{check_corpus()}}, with at
 \code{package}, \code{version}, \code{kind} and \code{prefix}.
 }
 \description{
-Checks the package rules (P1-P10) from \code{DESCRIPTION}, \code{NAMESPACE} and the
+Checks the package rules (P1-P11) from \code{DESCRIPTION}, \code{NAMESPACE} and the
 source, works out which kinds of package it is (writer, consumer,
 transformer, annotator; STANDARD.md section 8), and flags code to review for
 A1 and A3. Works for any package, in the ecosystem or not.
