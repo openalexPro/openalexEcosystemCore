@@ -24,7 +24,7 @@ write_dataset_json(
 \item{prefix}{The writer's registered prefix (I5).}
 
 \item{id_format}{The template of \code{id} (I3), e.g. \code{"zenodo:<conceptrecid>"};
-\code{"https://openalex.org/<id>"} for OpenAlex records.}
+\code{"<id>"} for OpenAlex records (bare \code{W...}, I1).}
 
 \item{type}{\code{"works"} (a corpus) or \code{"annotation"}.}
 
