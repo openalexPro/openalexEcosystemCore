@@ -103,3 +103,12 @@ test_that("the root repository's skills are valid", {
   expect(nrow(p) == 0, paste0(p$skill, ": ", p$problem, collapse = "\n"))
   expect_true(all(skill_list_types(root) %in% c("development", "problem")))
 })
+
+test_that("the setting skills_source uses a local folder", {
+  d <- withr::local_tempdir()
+  make_skill(d, "openalex-local", type = "problem")
+  withr::local_envvar(OPENALEXECOSYSTEMCORE_SKILLS_SOURCE = d)
+  s <- skill_list("ecosystem", target = "zip", rev = "anything")
+  expect_equal(s$name, "openalex-local")
+  expect_equal(s$version, "local")
+})

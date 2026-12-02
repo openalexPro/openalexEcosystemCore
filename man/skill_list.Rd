@@ -44,7 +44,10 @@ installed ecosystem packages: those with \code{Config/openalexPro/standard} in
 \item{project}{Project folder, for \code{scope = "project"}.}
 
 \item{rev}{Git ref (branch, tag or commit) of the root repository to
-download ecosystem skills from.}
+download ecosystem skills from. The setting \code{skills_source}
+(\code{eco_set("openalexEcosystemCore", skills_source = "<root>/skills")}, or the
+environment variable \code{OPENALEXECOSYSTEMCORE_SKILLS_SOURCE}) uses a local
+folder instead, e.g. offline or before changes reach \code{main}.}
 
 \item{skill}{Names of the skills to install; \code{NULL} for all of \code{which}.}
 

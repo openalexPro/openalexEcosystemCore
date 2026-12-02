@@ -24,7 +24,10 @@
 #'   `"project"` (below `project`).
 #' @param project Project folder, for `scope = "project"`.
 #' @param rev Git ref (branch, tag or commit) of the root repository to
-#'   download ecosystem skills from.
+#'   download ecosystem skills from. The setting `skills_source`
+#'   (`eco_set("openalexEcosystemCore", skills_source = "<root>/skills")`, or the
+#'   environment variable `OPENALEXECOSYSTEMCORE_SKILLS_SOURCE`) uses a local
+#'   folder instead, e.g. offline or before changes reach `main`.
 #' @return `skill_list()`: a data frame with `name`, `type`, `source` (package
 #'   or `"ecosystem"`), `version` (package version, or the commit of the root
 #'   repository), `description`, `status` (`"not installed"`, `"installed"`,
@@ -241,6 +244,11 @@ ecosystem_packages <- function() {
 
 # The root repository's skills/ at `rev`, downloaded once per session.
 ecosystem_skills <- function(rev = "main") {
+  local <- eco_get("openalexEcosystemCore", "skills_source")
+  if (nzchar(local) && is.null(.skills_cache[[rev]])) {
+    if (!dir.exists(local)) stop("Setting `skills_source` is not a folder: ", local, call. = FALSE)
+    return(read_skills(local, "problem", "ecosystem", "local"))
+  }
   src <- .skills_cache[[rev]] %||% (.skills_cache[[rev]] <- download_skills(rev))
   read_skills(src$dir, "problem", "ecosystem", src$commit)
 }
