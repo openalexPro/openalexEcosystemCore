@@ -18,7 +18,5 @@ The previous values, invisibly.
 }
 \description{
 Checks the values and saves all settings to \code{\link[=eco_config_file]{eco_config_file()}}. \code{NULL}
-unsets a setting. A secret is stored in the system keyring (package
-\pkg{keyring}) and never written to the settings file; \code{NULL} deletes it
-from the keyring.
+unsets a setting.
 }

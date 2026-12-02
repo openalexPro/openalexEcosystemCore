@@ -4,13 +4,7 @@
 \alias{eco_setting}
 \title{Define one setting}
 \usage{
-eco_setting(
-  default = NULL,
-  check = NULL,
-  description = "",
-  secret = FALSE,
-  keyring = NULL
-)
+eco_setting(default = NULL, check = NULL, description = "")
 }
 \arguments{
 \item{default}{Value when nothing is set. Its type is used to convert
@@ -19,11 +13,6 @@ values from environment variables.}
 \item{check}{\code{NULL}, or a function that returns \code{TRUE} for a valid value.}
 
 \item{description}{One line shown by \code{\link[=eco_list]{eco_list()}}.}
-
-\item{secret}{If \code{TRUE}, the value (e.g. an API key) is stored in the system
-keyring under \code{keyring}, never in the settings file.}
-
-\item{keyring}{Keyring service name of a secret, e.g. \code{"API_openalex"}.}
 }
 \value{
 A setting definition.

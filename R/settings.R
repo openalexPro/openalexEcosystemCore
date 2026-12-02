@@ -3,7 +3,7 @@
 
 .eco <- new.env(parent = emptyenv())
 .eco$spec <- list() # registered settings, per package
-.eco$values <- list() # set values, per package (never secrets)
+.eco$values <- list() # set values, per package
 
 #' Define one setting
 #'
@@ -13,20 +13,13 @@
 #'   values from environment variables.
 #' @param check `NULL`, or a function that returns `TRUE` for a valid value.
 #' @param description One line shown by [eco_list()].
-#' @param secret If `TRUE`, the value (e.g. an API key) is stored in the system
-#'   keyring under `keyring`, never in the settings file.
-#' @param keyring Keyring service name of a secret, e.g. `"API_openalex"`.
 #' @return A setting definition.
 #' @seealso [eco_register()]
 #' @export
-eco_setting <- function(default = NULL, check = NULL, description = "",
-                        secret = FALSE, keyring = NULL) {
-  if (secret && !(is.character(keyring) && length(keyring) == 1 && nzchar(keyring))) {
-    stop("A secret setting needs a `keyring` service name.", call. = FALSE)
-  }
+eco_setting <- function(default = NULL, check = NULL, description = "") {
   if (!is.null(check) && !is.function(check)) stop("`check` must be a function or NULL.", call. = FALSE)
-  structure(list(default = default, check = check, description = description,
-                 secret = secret, keyring = keyring), class = "eco_setting")
+  structure(list(default = default, check = check, description = description),
+            class = "eco_setting")
 }
 
 #' Register a package's settings
@@ -40,7 +33,7 @@ eco_setting <- function(default = NULL, check = NULL, description = "",
 #' @examples
 #' eco_register("myPkg",
 #'   verbose = eco_setting(TRUE, eco_is_flag, "Print progress messages"),
-#'   api_key = eco_setting(secret = TRUE, keyring = "API_myservice")
+#'   api_key = eco_setting("API_myservice", eco_is_string, "Keyring entry of the API key")
 #' )
 #' eco_get("myPkg", "verbose")
 #' @export
@@ -62,20 +55,15 @@ eco_register <- function(pkg, ...) {
 #'
 #' Order: value set in this session (or loaded from the saved settings), then
 #' the environment variable `<PKG>_<NAME>` (upper case, e.g.
-#' `OPENALEXPRO_API_KEY`), then the default. A secret is taken from the
-#' environment variable, then from the keyring.
+#' `OPENALEXPRO_VERBOSE`), then the default.
 #'
 #' @param pkg Package name.
 #' @param name Setting name.
-#' @return The value, or `NULL` for a secret that is not found.
+#' @return The value.
 #' @export
 eco_get <- function(pkg, name) {
   s <- spec_of(pkg, name)
   ev <- Sys.getenv(env_name(pkg, name))
-  if (s$secret) {
-    if (nzchar(ev)) return(ev)
-    return(keyring_get(s$keyring))
-  }
   v <- .eco$values[[pkg]][[name]]
   if (!is.null(v)) return(v)
   if (nzchar(ev)) return(from_env(ev, s, pkg, name))
@@ -85,9 +73,7 @@ eco_get <- function(pkg, name) {
 #' Change settings
 #'
 #' Checks the values and saves all settings to [eco_config_file()]. `NULL`
-#' unsets a setting. A secret is stored in the system keyring (package
-#' \pkg{keyring}) and never written to the settings file; `NULL` deletes it
-#' from the keyring.
+#' unsets a setting.
 #'
 #' @param pkg Package name.
 #' @param ... `name = value` pairs.
@@ -102,15 +88,7 @@ eco_set <- function(pkg, ..., .save = TRUE) {
   old <- lapply(names(new), function(n) eco_get(pkg, n))
   names(old) <- names(new)
   for (n in names(new)) {
-    s <- spec_of(pkg, n)
     v <- new[[n]]
-    if (s$secret) {
-      if (!is.null(v) && !(is.character(v) && length(v) == 1 && nzchar(v))) {
-        stop("`", n, "` must be a non-empty string.", call. = FALSE)
-      }
-      keyring_set(s$keyring, v)
-      next
-    }
     if (is.null(v)) {
       .eco$values[[pkg]][[n]] <- NULL
     } else {
@@ -123,9 +101,6 @@ eco_set <- function(pkg, ..., .save = TRUE) {
 }
 
 #' Reset settings to their defaults
-#'
-#' Secrets in the keyring are left alone; remove them with
-#' `eco_set(pkg, name = NULL)`.
 #'
 #' @param pkg Package name.
 #' @param names Settings to reset; `NULL` for all of `pkg`.
@@ -146,9 +121,8 @@ eco_reset <- function(pkg, names = NULL, .save = TRUE) {
 #' List settings
 #'
 #' @param pkg Package name; `NULL` for all registered packages.
-#' @return A data frame: `package`, `name`, `value` (as text; secrets only show
-#'   whether they are set), `source` (`"set"`, `"env"`, `"keyring"`,
-#'   `"default"` or `"unset"`) and `description`.
+#' @return A data frame: `package`, `name`, `value` (as text), `source`
+#'   (`"set"`, `"env"` or `"default"`) and `description`.
 #' @export
 eco_list <- function(pkg = NULL) {
   pkgs <- pkg %||% names(.eco$spec)
@@ -158,13 +132,8 @@ eco_list <- function(pkg = NULL) {
     do.call(rbind, lapply(names(sp), function(n) {
       s <- sp[[n]]
       env_set <- nzchar(Sys.getenv(env_name(p, n)))
-      src <- if (s$secret) {
-        if (env_set) "env" else if (!is.null(keyring_get(s$keyring))) "keyring" else "unset"
-      } else if (!is.null(.eco$values[[p]][[n]])) "set" else if (env_set) "env" else "default"
-      val <- if (s$secret) {
-        if (src == "unset") "" else paste0("<", if (src == "env") env_name(p, n) else paste("keyring:", s$keyring), ">")
-      } else format_value(eco_get(p, n))
-      data.frame(package = p, name = n, value = val, source = src,
+      src <- if (!is.null(.eco$values[[p]][[n]])) "set" else if (env_set) "env" else "default"
+      data.frame(package = p, name = n, value = format_value(eco_get(p, n)), source = src,
                  description = s$description, stringsAsFactors = FALSE)
     }))
   })
@@ -178,7 +147,7 @@ eco_list <- function(pkg = NULL) {
 
 #' Save or load settings
 #'
-#' `eco_save()` writes the settings (never secrets) to a JSON file, e.g. to keep
+#' `eco_save()` writes the settings to a JSON file, e.g. to keep
 #' them with a project; `eco_load()` reads such a file, checks the values and
 #' saves them as the current settings.
 #'
@@ -230,6 +199,28 @@ eco_config_file <- function() {
   file.path(dir, "settings.json")
 }
 
+#' API key from the keyring
+#'
+#' The setting `name` of `pkg` holds the name of a keyring entry (e.g.
+#' `"API_openalex"`), not the key; this reads the key with
+#' [keyring::key_get()]. Keys are never stored by this package: add them with
+#' `keyring::key_set()`. Without a system keyring (CI, servers) use keyring's
+#' environment backend: `R_KEYRING_BACKEND=env` and the key in an environment
+#' variable named like the entry.
+#'
+#' @param pkg Package name.
+#' @param name Setting that holds the keyring entry name.
+#' @return The key, or `NULL` if the entry, the key or the keyring package is
+#'   missing.
+#' @export
+eco_key <- function(pkg, name = "api_key") {
+  entry <- eco_get(pkg, name)
+  if (!(is.character(entry) && length(entry) == 1 && nzchar(entry))) return(NULL)
+  if (!requireNamespace("keyring", quietly = TRUE)) return(NULL)
+  key <- tryCatch(keyring::key_get(entry), error = function(e) NULL)
+  if (is.character(key) && length(key) == 1 && nzchar(key)) key
+}
+
 #' Check helpers for [eco_setting()]
 #'
 #' @param x Value.
@@ -276,7 +267,7 @@ valid_values <- function(pkg, v, warn = FALSE) {
   out <- list()
   for (n in names(v)) {
     s <- .eco$spec[[pkg]][[n]]
-    ok <- !is.null(s) && !s$secret && (is.null(s$check) || isTRUE(s$check(v[[n]])))
+    ok <- !is.null(s) && (is.null(s$check) || isTRUE(s$check(v[[n]])))
     if (ok) {
       out[n] <- list(v[[n]])
     } else if (warn) {
@@ -335,22 +326,4 @@ read_settings <- function(file, must_exist = FALSE) {
     warning("Could not read settings file ", file, ": ", conditionMessage(e), call. = FALSE)
     list()
   })
-}
-
-keyring_get <- function(service) {
-  if (!requireNamespace("keyring", quietly = TRUE)) return(NULL)
-  key <- tryCatch(keyring::key_get(service), error = function(e) NULL)
-  if (is.character(key) && nzchar(key)) key
-}
-
-keyring_set <- function(service, value) {
-  if (!requireNamespace("keyring", quietly = TRUE)) {
-    stop("Storing a secret needs the keyring package: install.packages(\"keyring\").", call. = FALSE)
-  }
-  if (is.null(value)) {
-    tryCatch(keyring::key_delete(service), error = function(e) NULL)
-  } else {
-    keyring::key_set_with_value(service, password = value)
-  }
-  invisible()
 }

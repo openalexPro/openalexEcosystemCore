@@ -21,7 +21,7 @@ checked; invalid ones are dropped with a warning.
 \examples{
 eco_register("myPkg",
   verbose = eco_setting(TRUE, eco_is_flag, "Print progress messages"),
-  api_key = eco_setting(secret = TRUE, keyring = "API_myservice")
+  api_key = eco_setting("API_myservice", eco_is_string, "Keyring entry of the API key")
 )
 eco_get("myPkg", "verbose")
 }

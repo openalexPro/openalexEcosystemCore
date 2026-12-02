@@ -12,11 +12,10 @@ eco_get(pkg, name)
 \item{name}{Setting name.}
 }
 \value{
-The value, or \code{NULL} for a secret that is not found.
+The value.
 }
 \description{
 Order: value set in this session (or loaded from the saved settings), then
 the environment variable \verb{<PKG>_<NAME>} (upper case, e.g.
-\code{OPENALEXPRO_API_KEY}), then the default. A secret is taken from the
-environment variable, then from the keyring.
+\code{OPENALEXPRO_VERBOSE}), then the default.
 }

@@ -10,9 +10,8 @@ eco_list(pkg = NULL)
 \item{pkg}{Package name; \code{NULL} for all registered packages.}
 }
 \value{
-A data frame: \code{package}, \code{name}, \code{value} (as text; secrets only show
-whether they are set), \code{source} (\code{"set"}, \code{"env"}, \code{"keyring"},
-\code{"default"} or \code{"unset"}) and \code{description}.
+A data frame: \code{package}, \code{name}, \code{value} (as text), \code{source}
+(\code{"set"}, \code{"env"} or \code{"default"}) and \code{description}.
 }
 \description{
 List settings

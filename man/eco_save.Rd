@@ -20,7 +20,7 @@ eco_load(file, pkg = NULL, .save = TRUE)
 \code{file}, invisibly.
 }
 \description{
-\code{eco_save()} writes the settings (never secrets) to a JSON file, e.g. to keep
+\code{eco_save()} writes the settings to a JSON file, e.g. to keep
 them with a project; \code{eco_load()} reads such a file, checks the values and
 saves them as the current settings.
 }

@@ -17,6 +17,5 @@ eco_reset(pkg, names = NULL, .save = TRUE)
 \code{NULL}, invisibly.
 }
 \description{
-Secrets in the keyring are left alone; remove them with
-\code{eco_set(pkg, name = NULL)}.
+Reset settings to their defaults
 }

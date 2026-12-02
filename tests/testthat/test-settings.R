@@ -9,7 +9,7 @@ local_settings <- function(env = parent.frame()) {
   eco_register("tpkg",
     verbose = eco_setting(TRUE, eco_is_flag, "Messages"),
     workers = eco_setting(2L, eco_is_count, "Workers"),
-    api_key = eco_setting(secret = TRUE, keyring = "API_tpkg")
+    api_key = eco_setting("API_tpkg", eco_is_string, "Keyring entry")
   )
 }
 
@@ -74,31 +74,25 @@ test_that("environment variables are used after set values and are converted", {
   expect_error(eco_get("tpkg", "verbose"), "not a valid logical")
 })
 
-test_that("secrets go to the keyring, never to the settings file", {
+test_that("api_key holds the keyring entry name; eco_key() reads the key", {
+  skip_if_not_installed("keyring")
   local_settings()
-  store <- new.env()
-  local_mocked_bindings(
-    keyring_set = function(service, value) assign(service, value, envir = store),
-    keyring_get = function(service) get0(service, envir = store)
-  )
-  expect_null(eco_get("tpkg", "api_key"))
-  eco_set("tpkg", api_key = "s3cret", workers = 3)
-  expect_identical(store$API_tpkg, "s3cret")
-  expect_identical(eco_get("tpkg", "api_key"), "s3cret")
-  expect_false(any(grepl("s3cret", readLines(eco_config_file()))))
-  withr::local_envvar(TPKG_API_KEY = "fromenv")
-  expect_identical(eco_get("tpkg", "api_key"), "fromenv")
-  l <- eco_list("tpkg")
-  expect_identical(l$value[l$name == "api_key"], "<TPKG_API_KEY>")
-  expect_error(eco_set("tpkg", api_key = ""), "non-empty")
+  withr::local_envvar(R_KEYRING_BACKEND = "env", API_tpkg = "k1", API_other = "k2")
+  expect_identical(eco_get("tpkg", "api_key"), "API_tpkg")
+  expect_identical(eco_key("tpkg"), "k1")
+  eco_set("tpkg", api_key = "API_other")
+  expect_identical(eco_key("tpkg"), "k2")
+  expect_true(any(grepl("API_other", readLines(eco_config_file()))))
+  expect_false(any(grepl("k2", readLines(eco_config_file()))))
+  eco_set("tpkg", api_key = "API_missing")
+  expect_null(eco_key("tpkg"))
 })
 
 test_that("eco_list shows values and sources", {
   local_settings()
-  local_mocked_bindings(keyring_get = function(service) NULL)
   eco_set("tpkg", verbose = FALSE)
   l <- eco_list("tpkg")
-  expect_identical(l$source, c("set", "default", "unset"))
+  expect_identical(l$source, c("set", "default", "default"))
   expect_identical(l$value[1:2], c("FALSE", "2"))
 })
 
