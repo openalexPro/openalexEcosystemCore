@@ -228,14 +228,16 @@ check_ids <- function(con, files, schemas, ds, prefix, own_ids = TRUE) {
   okf <- files[vapply(schemas, function(d) "id" %in% d$column_name, TRUE)]
   cols <- unique(unlist(lapply(schemas, `[[`, "column_name")))
   src <- paste0("read_parquet(", lit_list(okf), ", union_by_name = true, hive_partitioning = false, filename = true)")
-  oa <- q(con, paste0("SELECT count(*) FILTER (WHERE id LIKE 'https://openalex.org/%') AS n_oa, ",
-                      "count(*) FILTER (WHERE id LIKE 'https://openalex.org/%' AND NOT regexp_full_match(id, 'https://openalex\\.org/W[0-9]+')) AS bad_oa, ",
+  # OpenAlex ids: bare (I1) or the URL form of standard 0.1, which fails I1
+  is_oa <- "(regexp_full_match(id, '[A-Za-z][0-9]+') OR id ILIKE 'http%://openalex.org/%')"
+  oa <- q(con, paste0("SELECT count(*) FILTER (WHERE ", is_oa, ") AS n_oa, ",
+                      "count(*) FILTER (WHERE ", is_oa, " AND NOT regexp_full_match(id, 'W[0-9]+')) AS bad_oa, ",
                       "count(*) FILTER (WHERE id IS NULL) AS n_null, count(DISTINCT id) - count(DISTINCT lower(id)) AS n_case, ",
                       "count(*) AS n FROM ", src))
-  other <- q(con, paste0("SELECT id FROM ", src, " WHERE id NOT LIKE 'https://openalex.org/%' AND ",
+  other <- q(con, paste0("SELECT id FROM ", src, " WHERE NOT ", is_oa, " AND ",
                          "NOT regexp_full_match(id, '[a-z0-9]+:[^/]+') ORDER BY id LIMIT 6"))$id
   pre <- q(con, paste0("SELECT DISTINCT split_part(id, ':', 1) AS p FROM ", src,
-                       " WHERE id NOT LIKE 'https://openalex.org/%' AND regexp_full_match(id, '[a-z0-9]+:[^/]+')"))$p
+                       " WHERE NOT ", is_oa, " AND regexp_full_match(id, '[a-z0-9]+:[^/]+')"))$p
   reg <- standard_prefixes()$prefix
   i2_bad <- c(if (oa$n_null > 0) paste(oa$n_null, "record(s) without `id`"),
               if (oa$n_case > 0) paste(oa$n_case, "id(s) differing from another only in letter case"),
@@ -257,7 +259,7 @@ check_ids <- function(con, files, schemas, ds, prefix, own_ids = TRUE) {
                                             "(NOT starts_with(doi, 'https://doi.org/') OR doi <> lower(doi)) ORDER BY doi LIMIT 6"))$doi
   list(
     if (oa$n_oa == 0) res("I1", "n/a", "no OpenAlex ids")
-    else if (oa$bad_oa > 0) res("I1", "fail", paste(oa$bad_oa, "OpenAlex ids not `https://openalex.org/W<n>`"), "use the full OpenAlex URL")
+    else if (oa$bad_oa > 0) res("I1", "fail", paste(oa$bad_oa, "OpenAlex ids not bare `W<n>`"), "strip `https://openalex.org/` (standard 0.1 form)")
     else res("I1", "pass", paste(oa$n_oa, "OpenAlex ids")),
     if (oa$n == oa$n_oa) res("I2", "n/a", "only OpenAlex ids")
     else if (length(i2_bad)) res("I2", "fail", i2_bad, "ids are `<prefix>:<part>...` with the writer's registered prefix, no `/`")
@@ -315,20 +317,20 @@ check_links <- function(con, dir, links, files, schemas, prefix) {
     src <- paste0("read_parquet(", lit_list(lf), ", union_by_name = true, hive_partitioning = false)")
     okf <- files[vapply(schemas, function(d) "id" %in% d$column_name, TRUE)]
     ids <- paste0("(SELECT DISTINCT id FROM read_parquet(", lit_list(okf), ", union_by_name = true, hive_partitioning = false) WHERE id IS NOT NULL)")
-    outside_rx <- paste0("^(https://doi\\.org/.+|https?://.+|(", schemes, "):.+)$")
+    outside_rx <- paste0("^(https://doi\\.org/.+|https?://.+|W[0-9]+|(", schemes, "):.+)$")
     ends <- paste0("SELECT origin AS v, origin_in_corpus AS inc FROM ", src,
                    " UNION ALL SELECT target, target_in_corpus FROM ", src)
     bad_out <- q(con, paste0("SELECT v, count(*) AS n FROM (", ends, ") WHERE NOT inc AND (v IS NULL OR NOT regexp_matches(v, ",
                              lit(outside_rx), ")) GROUP BY v ORDER BY n DESC, v"))
     bad_in <- q(con, paste0("SELECT DISTINCT v FROM (", ends, ") e WHERE inc AND (v IS NULL OR v NOT IN ", ids, ") ORDER BY v LIMIT 6"))$v
     n_out <- q(con, paste0("SELECT count(*) AS n FROM (", ends, ") WHERE NOT inc"))$n
-    form <- function(v) ifelse(grepl("^https://doi\\.org/", v), "doi", ifelse(grepl("^https?://", v), "url", sub(":.*$", "", v)))
+    form <- function(v) ifelse(grepl("^https://doi\\.org/", v), "doi", ifelse(grepl("^https?://", v), "url", ifelse(grepl("^W[0-9]+$", v), "openalex", sub(":.*$", "", v))))
     if (nrow(bad_out) || length(bad_in)) {
       res("K4", "fail", c(
-        if (nrow(bad_out)) paste(sum(bad_out$n), "outside end(s) not a DOI, URL or `<scheme>:<id>`, e.g.", show(bad_out$v)),
+        if (nrow(bad_out)) paste(sum(bad_out$n), "outside end(s) not a DOI, URL, OpenAlex `W<n>` or `<scheme>:<id>`, e.g.", show(bad_out$v)),
         if (length(bad_in)) paste("ends marked in corpus but not a corpus `id`:", show(bad_in))),
-        "write outside ends as `https://doi.org/...`, a URL, or `<scheme>:<identifier>` (I7)")
-    } else res("K4", "pass", paste(n_out, "outside end(s), all DOI/URL/`<scheme>:`"))
+        "write outside ends as `https://doi.org/...`, a URL, a bare OpenAlex `W<n>`, or `<scheme>:<identifier>` (I7)")
+    } else res("K4", "pass", paste(n_out, "outside end(s), all DOI/URL/`W<n>`/`<scheme>:`"))
   }
   list(
     if (length(k1)) res("K1", "fail", k1, "use the K1 columns; prefix extra columns") else res("K1", "pass", paste(length(lf), "link file(s)")),

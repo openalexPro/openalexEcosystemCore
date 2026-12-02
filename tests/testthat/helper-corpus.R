@@ -1,6 +1,8 @@
 # A minimal corpus that follows STANDARD.md, written with DuckDB.
 # `break_it` names one deviation, to test that exactly its rule fails.
-make_corpus <- function(break_it = NULL, root = withr::local_tempdir(.local_envir = parent.frame())) {
+make_corpus <- function(break_it = NULL, root = withr::local_tempdir(.local_envir = parent.frame()),
+                        ids = c("zenodo:1", "zenodo:2"), id_format = "zenodo:<conceptrecid>",
+                        outside_oa = NULL) {
   is <- function(x) identical(break_it, x)
   corpus <- file.path(root, "corpus")
   key <- if (is("source_key")) "source=a" else "query=a"
@@ -8,7 +10,9 @@ make_corpus <- function(break_it = NULL, root = withr::local_tempdir(.local_envi
   con <- DBI::dbConnect(duckdb::duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   extra <- if (is("unprefixed")) "fulltext" else "zenodo_extra"
-  ids <- if (is("dup_ids")) "['zenodo:1', 'zenodo:1']" else "['zenodo:1', 'zenodo:2']"
+  link_ids <- ids
+  if (is("dup_ids")) ids[2] <- ids[1]
+  id_list <- paste0("['", paste(ids, collapse = "', '"), "']")
   qcol <- if (is("query_col")) ", 'a' AS query" else ""
   DBI::dbExecute(con, sprintf(
     "COPY (SELECT id, 'T' || id AS title, 'T' || id AS display_name,
@@ -16,7 +20,7 @@ make_corpus <- function(break_it = NULL, root = withr::local_tempdir(.local_envi
             {'doi': 'https://doi.org/10.1/x', 'zenodo': id} AS ids,
             2020::INTEGER AS publication_year, 'x' AS %s %s
           FROM (SELECT unnest(%s) AS id)) TO '%s' (FORMAT parquet)",
-    extra, qcol, ids, file.path(corpus, key, "data.parquet")))
+    extra, qcol, id_list, file.path(corpus, key, "data.parquet")))
   writeLines("{}", file.path(corpus, key, "_query.json"))
   writeLines("<html></html>", file.path(corpus, key, "_query.html"))
   if (is("stray")) writeLines("a,b", file.path(corpus, "doc_types.csv"))
@@ -26,16 +30,17 @@ make_corpus <- function(break_it = NULL, root = withr::local_tempdir(.local_envi
     outside <- if (is("bare_isbn")) "978-3-947851-03-4" else "isbn:9783947851034"
     DBI::dbExecute(con, sprintf(
       "COPY (SELECT * FROM (VALUES
-         ('zenodo:1', 'zenodo:2', 'https://openalex.org/link-types/citation', 'Cites', true, true),
-         ('zenodo:1', 'https://doi.org/10.1/y', 'https://openalex.org/link-types/citation', 'Cites', true, false),
-         ('zenodo:2', '%s', NULL, 'IsSupplementTo', true, false))
-       t(origin, target, link_type, relation, origin_in_corpus, target_in_corpus)) TO '%s' (FORMAT parquet)",
-      outside, file.path(links, "data.parquet")))
+         ('%1$s', '%2$s', 'https://openalex.org/link-types/citation', 'Cites', true, true),
+         ('%1$s', 'https://doi.org/10.1/y', 'https://openalex.org/link-types/citation', 'Cites', true, false),
+         ('%2$s', '%3$s', NULL, 'IsSupplementTo', true, false)%5$s)
+       t(origin, target, link_type, relation, origin_in_corpus, target_in_corpus)) TO '%4$s' (FORMAT parquet)",
+      link_ids[1], link_ids[2], outside, file.path(links, "data.parquet"),
+      if (is.null(outside_oa)) "" else sprintf(", ('%s', '%s', 'https://openalex.org/link-types/citation', NULL, true, false)", link_ids[1], outside_oa)))
   }
   # _dataset.json last: its `content` fingerprints the data written above (D5)
   ds <- list(standard = "0.1", type = "works",
              writer = list(package = "openalexImportZenodo", version = "0.1.0", prefix = "zenodo"),
-             partition_keys = list("query"), id_format = "zenodo:<conceptrecid>",
+             partition_keys = list("query"), id_format = id_format,
              content = if (is("bad_content")) "sha256:0" else openalexEcosystemCore::content_fingerprint(corpus))
   if (is("timestamp")) ds$built <- "2026-11-27T10:00:00Z"
   if (!is("no_dataset")) jsonlite::write_json(ds, file.path(corpus, "_dataset.json"), auto_unbox = TRUE)

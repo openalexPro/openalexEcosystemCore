@@ -6,7 +6,7 @@ test_that("a mixed-writer corpus accepts every writer's prefix", {
              queries = list(a = list(writer = list(package = "openalexImportZenodo", version = "1", prefix = "zenodo"),
                                      id_format = "zenodo:<id>"),
                             b = list(writer = list(package = "openalexPro", version = "1", prefix = "oapro"),
-                                     id_format = "https://openalex.org/<id>")),
+                                     id_format = "<id>")),
              content = content_fingerprint(corpus))
   jsonlite::write_json(ds, file.path(corpus, "_dataset.json"), auto_unbox = TRUE)
   expect_equal(must_fail(check_corpus(corpus, api = FALSE)), character())

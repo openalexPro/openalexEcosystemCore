@@ -53,3 +53,18 @@ test_that("transformers need derived_from, and changed inputs are caught", {
   expect_equal(r$status[r$rule == "T2"], "fail")
   expect_equal(provenance(out)$checksum[2], "changed")
 })
+
+test_that("OpenAlex ids are bare W<n> (I1), URL ids of standard 0.1 fail, W<n> link ends pass K4", {
+  st <- function(r, rule) r$status[r$rule == rule]
+  r <- check_corpus(make_corpus(ids = c("W1", "W2"), id_format = "<id>", outside_oa = "W3"), api = FALSE)
+  expect_equal(st(r, "I1"), "pass")
+  expect_equal(st(r, "I2"), "n/a")
+  expect_equal(st(r, "K4"), "pass")
+  r <- check_corpus(make_corpus(ids = c("https://openalex.org/W1", "https://openalex.org/W2"),
+                                id_format = "https://openalex.org/<id>"), api = FALSE)
+  expect_equal(st(r, "I1"), "fail")
+  r <- check_corpus(make_corpus(outside_oa = "https://openalex.org/W3"), api = FALSE)
+  expect_equal(st(r, "K4"), "pass") # a URL is still a valid outside end
+  r <- check_corpus(make_corpus(outside_oa = "w3"), api = FALSE)
+  expect_equal(st(r, "K4"), "fail")
+})

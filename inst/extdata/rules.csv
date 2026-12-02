@@ -21,7 +21,7 @@ Q1,MUST,4,writer;transformer,yes,Each partition has _query.json
 Q2,SHOULD,4,writer;transformer,manual,_query.json is enough to repeat the download
 Q3,SHOULD,4,writer;transformer,yes,Each partition has _query.html
 Q4,MUST,4,writer;transformer,partly,_query files survive conversion
-I1,MUST,5,writer;transformer,yes,OpenAlex ids are OpenAlex URLs
+I1,MUST,5,writer;transformer,yes,OpenAlex ids are bare (`W...`)
 I2,MUST,5,writer;transformer,yes,Other ids are `<prefix>:<part>...`
 I3,MUST,5,writer;transformer,yes,id_format declared and matching
 I4,SHOULD,5,writer;transformer,yes,ids carries external identifiers

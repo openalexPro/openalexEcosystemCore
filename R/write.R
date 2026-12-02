@@ -8,7 +8,7 @@
 #' @param package,version The writing package and its version.
 #' @param prefix The writer's registered prefix (I5).
 #' @param id_format The template of `id` (I3), e.g. `"zenodo:<conceptrecid>"`;
-#'   `"https://openalex.org/<id>"` for OpenAlex records.
+#'   `"<id>"` for OpenAlex records (bare `W...`, I1).
 #' @param type `"works"` (a corpus) or `"annotation"`.
 #' @param partition_keys The Hive partition keys, top level first.
 #' @param derived_from Inputs (transformers, annotators): corpus folders, stored
@@ -89,11 +89,11 @@ write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
   extra <- setdiff(names(links), c("origin", "target", "link_type", "relation", "origin_in_corpus", "target_in_corpus"))
   bad_extra <- extra[!has_prefix(extra, prefix)]
   if (length(bad_extra)) stop("Extra columns need the writer prefix (S5): ", show(bad_extra), call. = FALSE)
-  rx <- paste0("^(https://doi\\.org/.+|https?://.+|(", paste(link_schemes(), collapse = "|"), "):.+)$")
+  rx <- paste0("^(https://doi\\.org/.+|https?://.+|W[0-9]+|(", paste(link_schemes(), collapse = "|"), "):.+)$")
   ends <- c(links$origin[!links$origin_in_corpus], links$target[!links$target_in_corpus])
   bad <- ends[!grepl(rx, ends)]
   if (length(bad)) {
-    stop("Link ends outside the corpus must be a DOI URL, a URL or `<scheme>:<id>` (K4): ", show(bad), call. = FALSE)
+    stop("Link ends outside the corpus must be a DOI URL, a URL, a bare OpenAlex `W<n>` or `<scheme>:<id>` (K4): ", show(bad), call. = FALSE)
   }
   part <- file.path(dir, paste0("query=", name))
   dir.create(part, recursive = TRUE, showWarnings = FALSE)
