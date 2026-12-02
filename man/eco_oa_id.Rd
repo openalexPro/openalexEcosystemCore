@@ -19,14 +19,14 @@ eco_is_oa_id(x)
 \code{eco_is_oa_id()}: logical vector (\code{FALSE} for \code{NA}).
 }
 \description{
-\code{eco_is_oa_id()}: is each value an OpenAlex ID, bare (\code{W123}) or as URL
-(\verb{https://openalex.org/W123}), in any case? The entity letter is one of
+\code{eco_is_oa_id()}: is each value an OpenAlex ID, bare (\code{W123}), as URL
+(\verb{https://openalex.org/W123}) or with \verb{openalex:} (\code{openalex:W123}), in any case? The entity letter is one of
 \verb{W A S I C P F T K G}; path forms such as \code{.../domains/2} are not IDs.
 \code{eco_oa_id()} normalises IDs to the upper-case bare form \code{W123} (the
 ecosystem standard) or the URL form.
 }
 \examples{
-eco_oa_id(c("https://openalex.org/w123", "W123", "zenodo:1"))
+eco_oa_id(c("https://openalex.org/w123", "W123", "openalex:W1", "zenodo:1"))
 eco_oa_id("W123", "url")
 }
 \seealso{

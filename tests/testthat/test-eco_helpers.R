@@ -44,6 +44,8 @@ test_that("OpenAlex ids are recognised and normalised", {
   expect_equal(eco_is_oa_id(x), c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE))
   expect_equal(eco_oa_id(x), c("W123", "W123", "A1", "I5", NA, NA, NA, NA))
   expect_equal(eco_oa_id(x[1:2], "url"), rep("https://openalex.org/W123", 2))
+  expect_equal(eco_oa_id(c("openalex:W1", "OpenAlex:w2"), "url"), c("https://openalex.org/W1", "https://openalex.org/W2"))
+  expect_true(eco_is_oa_id("openalex:W1"))
 })
 
 test_that("eco_id_key() gives one key for ids in any form", {
