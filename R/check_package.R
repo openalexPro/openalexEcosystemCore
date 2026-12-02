@@ -197,5 +197,5 @@ old_arguments <- function(dir, exports) {
       if (length(a)) paste0(fn, "(", a, ")")
     }))
   }))
-  sort(unique(hits))
+  sort(unique(as.character(hits)))
 }
