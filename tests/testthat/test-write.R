@@ -71,6 +71,9 @@ test_that("derived_from records content, and external sources", {
   expect_equal(ds$derived_from[[1]]$content, content_fingerprint(input))
   expect_equal(ds$derived_from[[2]]$source, "openalex-snapshot")
   expect_true(all(provenance(out)$checksum[-1] %in% c("ok", "external")))
+  write_dataset_json(out, "x", "1", "snowball", "<id>", derived_from = list(list(source = "openalex-api")))
+  expect_equal(jsonlite::read_json(file.path(out, "_dataset.json"))$derived_from, list(list(source = "openalex-api")))
+  expect_true(all(provenance(out)$checksum[-1] %in% c("ok", "external")))
 })
 
 test_that("standard_example_corpus() is compliant and branch file names do not collide", {

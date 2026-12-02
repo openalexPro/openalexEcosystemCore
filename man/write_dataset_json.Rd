@@ -32,7 +32,8 @@ write_dataset_json(
 
 \item{derived_from}{Inputs (transformers, annotators): corpus folders, stored
 relative to \code{dir} with their fingerprint (D5), and/or external sources as
-\code{list(source = "openalex-snapshot", release = "2026-10-28")}.}
+\code{list(source = "openalex-snapshot", release = "2026-10-28")} (\code{release}
+may be left out, e.g. \code{list(source = "openalex-api")}).}
 
 \item{method}{For annotations (N2): a list with the method name, version and
 settings.}

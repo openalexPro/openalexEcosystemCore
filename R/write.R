@@ -13,7 +13,8 @@
 #' @param partition_keys The Hive partition keys, top level first.
 #' @param derived_from Inputs (transformers, annotators): corpus folders, stored
 #'   relative to `dir` with their fingerprint (D5), and/or external sources as
-#'   `list(source = "openalex-snapshot", release = "2026-10-28")`.
+#'   `list(source = "openalex-snapshot", release = "2026-10-28")` (`release`
+#'   may be left out, e.g. `list(source = "openalex-api")`).
 #' @param method For annotations (N2): a list with the method name, version and
 #'   settings.
 #' @return The path of the file, invisibly.
@@ -27,7 +28,7 @@ write_dataset_json <- function(dir, package, version, prefix, id_format = NULL,
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   if (is.character(derived_from)) derived_from <- as.list(derived_from)
   df <- lapply(derived_from, function(p) {
-    if (is.list(p)) return(p[c("source", "release")])
+    if (is.list(p)) return(p[intersect(c("source", "release"), names(p))])
     list(path = rel_path(p, dir), content = content_fingerprint(p))
   })
   ds <- list(standard = standard_version(), type = type,
