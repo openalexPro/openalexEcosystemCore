@@ -70,7 +70,8 @@ rel_path <- function(to, from_dir) {
 #' @return The path of the file, invisibly.
 #' @export
 write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
-  if (length(name) != 1L || invalid_folder_name(name)) stop("`name` must be a valid folder name on all platforms (L3).", call. = FALSE)
+  eco_check_name(name, strict = FALSE)
+  std <- standard_link_columns()
   links <- as.data.frame(links, stringsAsFactors = FALSE)
   for (c in c("origin", "target", "link_type", "relation")) {
     if (!c %in% names(links)) stop("`links` needs a `", c, "` column (K1).", call. = FALSE)
@@ -86,7 +87,7 @@ write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
   }
   bad_lt <- setdiff(links$link_type[!is.na(links$link_type)], link_types())
   if (length(bad_lt)) stop("`link_type` must be an OpenAlex link type or NA (K1): ", show(bad_lt), call. = FALSE)
-  extra <- setdiff(names(links), c("origin", "target", "link_type", "relation", "origin_in_corpus", "target_in_corpus"))
+  extra <- setdiff(names(links), names(std))
   bad_extra <- extra[!has_prefix(extra, prefix)]
   if (length(bad_extra)) stop("Extra columns need the writer prefix (S5): ", show(bad_extra), call. = FALSE)
   rx <- paste0("^(https://doi\\.org/.+|https?://.+|W[0-9]+|(", paste(link_schemes(), collapse = "|"), "):.+)$")
@@ -100,13 +101,10 @@ write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
   f <- file.path(part, "data.parquet")
   con <- duck()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  cols <- c("origin", "target", "link_type", "relation", "origin_in_corpus", "target_in_corpus", extra)
-  duckdb::duckdb_register(con, "l", links[, cols, drop = FALSE])
+  duckdb::duckdb_register(con, "l", links[, c(names(std), extra), drop = FALSE])
   DBI::dbExecute(con, paste0(
-    "COPY (SELECT origin::VARCHAR AS origin, target::VARCHAR AS target, link_type::VARCHAR AS link_type, ",
-    "relation::VARCHAR AS relation, ",
-    "origin_in_corpus::BOOLEAN AS origin_in_corpus, target_in_corpus::BOOLEAN AS target_in_corpus",
+    "COPY (SELECT ", paste0(names(std), "::", std, " AS ", names(std), collapse = ", "),
     if (length(extra)) paste0(", ", paste(DBI::dbQuoteIdentifier(con, extra), collapse = ", ")),
-    " FROM l) TO ", lit(f), " (FORMAT parquet, COMPRESSION zstd)"))
+    " FROM l) TO ", eco_sql_str(f), " (FORMAT parquet, COMPRESSION zstd)"))
   invisible(f)
 }

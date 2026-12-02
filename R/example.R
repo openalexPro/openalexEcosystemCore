@@ -20,7 +20,7 @@ standard_example_corpus <- function(out = tempfile()) {
      FROM (VALUES ('zenodo:1', 'Nature and people', 'An assessment of nature''s contributions to people.'),
                   ('zenodo:2', 'Pollinators', 'Pollinators, pollination and food production.'),
                   ('zenodo:3', 'Invasive species', 'Invasive alien species and their control.'))
-          t(id, title, abstract) ORDER BY id) TO ", lit(file.path(part, "data.parquet")), " (FORMAT parquet)"))
+          t(id, title, abstract) ORDER BY id) TO ", eco_sql_str(file.path(part, "data.parquet")), " (FORMAT parquet)"))
   jsonlite::write_json(list(source = "openalexEcosystemCore::standard_example_corpus()"), file.path(part, "_query.json"),
                        auto_unbox = TRUE)
   writeLines("<p>Example corpus of openalexEcosystemCore.</p>", file.path(part, "_query.html"))

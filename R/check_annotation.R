@@ -9,7 +9,7 @@ check_annotation <- function(dir, corpus = NULL) {
   dir <- normalizePath(dir, mustWork = TRUE)
   ds <- read_json_or_null(file.path(dir, "_dataset.json"))
   prefix <- ds$writer$prefix
-  files <- parquet_files(dir)
+  files <- eco_parquet_files(dir)
   con <- duck()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
@@ -18,17 +18,17 @@ check_annotation <- function(dir, corpus = NULL) {
     if (!length(files)) "no Parquet files",
     if (length(files) && !length(partitions(dir))) "no `query=<name>/` partitions")
   cols <- if (length(files)) unique(unlist(lapply(files, function(f) {
-    q(con, paste0("DESCRIBE SELECT * FROM read_parquet(", lit(f), ", hive_partitioning = false)"))$column_name
+    q(con, paste0("DESCRIBE SELECT * FROM read_parquet(", eco_sql_str(f), ", hive_partitioning = false)"))$column_name
   })))
   if (length(files) && !"id" %in% cols) n1 <- c(n1, "no `id` column")
   if (!is.null(corpus) && length(files) && "id" %in% cols) {
     corpus <- normalizePath(corpus, mustWork = TRUE)
     extra_p <- setdiff(partitions(dir), partitions(corpus))
     if (length(extra_p)) n1 <- c(n1, paste("partitions not in the corpus:", show(extra_p)))
-    cf <- parquet_files(corpus)
+    cf <- eco_parquet_files(corpus)
     miss <- q(con, paste0(
-      "SELECT DISTINCT id FROM read_parquet(", lit_list(files), ", union_by_name = true, hive_partitioning = false) ",
-      "WHERE id IS NULL OR id NOT IN (SELECT id FROM read_parquet(", lit_list(cf), ", union_by_name = true, hive_partitioning = false) WHERE id IS NOT NULL) ORDER BY id LIMIT 6"))$id
+      "SELECT DISTINCT id FROM read_parquet(", eco_sql_list(files), ", union_by_name = true, hive_partitioning = false) ",
+      "WHERE id IS NULL OR id NOT IN (SELECT id FROM read_parquet(", eco_sql_list(cf), ", union_by_name = true, hive_partitioning = false) WHERE id IS NOT NULL) ORDER BY id LIMIT 6"))$id
     if (length(miss)) n1 <- c(n1, paste("ids not in the corpus:", show(miss)))
   }
 

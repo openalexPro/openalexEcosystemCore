@@ -39,7 +39,7 @@ standard_schemes <- function() read_ext("schemes.csv")$scheme
 #' @export
 content_fingerprint <- function(dir) {
   dir <- normalizePath(dir, mustWork = TRUE)
-  files <- sort(parquet_files(dir))
+  files <- sort(eco_parquet_files(dir))
   rel <- substring(files, nchar(dir) + 2)
   o <- order(rel, method = "radix")
   tmp <- tempfile()
@@ -97,20 +97,15 @@ show <- function(x, n = 5) {
 }
 
 duck <- function() {
-  con <- DBI::dbConnect(duckdb::duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   DBI::dbExecute(con, "SET enable_progress_bar = false")
   con
 }
 q <- function(con, sql) DBI::dbGetQuery(con, sql)
-lit <- function(x) paste0("'", gsub("'", "''", x, fixed = TRUE), "'")
-lit_list <- function(x) paste0("[", paste(lit(x), collapse = ", "), "]")
-
-# Parquet files below `dir`, skipping `_`/`.`-prefixed files and folders (as DuckDB and arrow do).
-parquet_files <- function(dir) {
-  f <- list.files(dir, "\\.parquet$", recursive = TRUE, full.names = TRUE)
-  rel <- substring(f, nchar(dir) + 2)
-  f[!grepl("(^|/)[_.]", rel)]
-}
+# Short names still used in check_corpus.R.
+lit <- function(x) eco_sql_str(x)
+lit_list <- function(x) eco_sql_list(x)
+parquet_files <- function(dir) eco_parquet_files(dir)
 
 # `query=<name>` folders directly below `dir`.
 partitions <- function(dir) {
