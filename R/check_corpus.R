@@ -20,7 +20,7 @@ check_corpus <- function(dir, links = file.path(dirname(dir), "links"),
                          kind = c("writer", "transformer"), prefix = NULL, api = TRUE) {
   kind <- match.arg(kind)
   dir <- normalizePath(dir, mustWork = TRUE)
-  files <- parquet_files(dir)
+  files <- eco_parquet_files(dir)
   ds <- read_json_or_null(file.path(dir, "_dataset.json"))
   prefix <- prefix %||% ds$writer$prefix %||% unique(unlist(lapply(ds$queries, function(x) x$writer$prefix)))
 
@@ -33,7 +33,7 @@ check_corpus <- function(dir, links = file.path(dirname(dir), "links"),
 
   con <- duck()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  schemas <- lapply(files, function(f) q(con, paste0("DESCRIBE SELECT * FROM read_parquet(", lit(f), ", hive_partitioning = false)"))[, 1:2])
+  schemas <- lapply(files, function(f) q(con, paste0("DESCRIBE SELECT * FROM read_parquet(", eco_sql_str(f), ", hive_partitioning = false)"))[, 1:2])
   names(schemas) <- substring(files, nchar(dir) + 2)
 
   # a transformer passes on columns and ids of other writers with their prefix (S5, T1)
@@ -138,7 +138,7 @@ check_schema <- function(con, dir, files, schemas, prefix) {
   okf <- files[!names(schemas) %in% no_works]
   dup <- if (length(okf)) q(con, paste0(
     "SELECT regexp_extract(filename, '/query=([^/]+)/', 1) AS p, count(id) - count(DISTINCT id) AS d ",
-    "FROM read_parquet(", lit_list(okf), ", filename = true, union_by_name = true, hive_partitioning = false) ",
+    "FROM read_parquet(", eco_sql_list(okf), ", filename = true, union_by_name = true, hive_partitioning = false) ",
     "GROUP BY 1 HAVING d > 0")) else data.frame(p = character(), d = numeric())
   list(
     if (length(no_works)) res("S1", "fail", paste("files without `id` + `title`/`display_name`:", show(no_works)),
@@ -227,7 +227,7 @@ check_query_files <- function(dir) {
 check_ids <- function(con, files, schemas, ds, prefix, own_ids = TRUE) {
   okf <- files[vapply(schemas, function(d) "id" %in% d$column_name, TRUE)]
   cols <- unique(unlist(lapply(schemas, `[[`, "column_name")))
-  src <- paste0("read_parquet(", lit_list(okf), ", union_by_name = true, hive_partitioning = false, filename = true)")
+  src <- paste0("read_parquet(", eco_sql_list(okf), ", union_by_name = true, hive_partitioning = false, filename = true)")
   # OpenAlex ids: bare (I1) or the URL form of standard 0.1, which fails I1
   is_oa <- "(regexp_full_match(id, '[A-Za-z][0-9]+') OR id ILIKE 'http%://openalex.org/%')"
   oa <- q(con, paste0("SELECT count(*) FILTER (WHERE ", is_oa, ") AS n_oa, ",
@@ -250,7 +250,7 @@ check_ids <- function(con, files, schemas, ds, prefix, own_ids = TRUE) {
   else if (is.null(fmts)) res("I3", "fail", "no `id_format` in `_dataset.json`", "declare `id_format` (D3)")
   else {
     rx <- paste(vapply(fmts, id_format_regex, ""), collapse = "|")
-    nm <- q(con, paste0("SELECT id FROM ", src, " WHERE NOT regexp_matches(id, ", lit(rx), ") ORDER BY id LIMIT 6"))$id
+    nm <- q(con, paste0("SELECT id FROM ", src, " WHERE NOT regexp_matches(id, ", eco_sql_str(rx), ") ORDER BY id LIMIT 6"))$id
     if (length(nm)) res("I3", "fail", paste0("ids not matching `", paste(fmts, collapse = "` / `"), "`: ", show(nm)),
                         "fix the ids or `id_format`")
     else res("I3", "pass", paste0("`", paste(fmts, collapse = "`, `"), "`"))
@@ -286,9 +286,9 @@ check_links <- function(con, dir, links, files, schemas, prefix) {
                 res("K4", "not verified", "no link table")))
   }
   links <- normalizePath(links)
-  lf <- parquet_files(links)
+  lf <- eco_parquet_files(links)
   missing_part <- setdiff(partitions(dir), partitions(links))
-  empty_part <- partitions(links)[vapply(partitions(links), function(p) !length(parquet_files(file.path(links, p))), TRUE)]
+  empty_part <- partitions(links)[vapply(partitions(links), function(p) !length(eco_parquet_files(file.path(links, p))), TRUE)]
   k2 <- c(if (length(missing_part)) paste("no link partition for", show(missing_part)),
           if (length(empty_part)) paste("link partition without a Parquet file:", show(empty_part)))
   if (!length(lf)) {
@@ -297,7 +297,7 @@ check_links <- function(con, dir, links, files, schemas, prefix) {
                 res("K3", "pass", "repeating works-column relations is allowed"),
                 res("K4", "not verified", "no link files")))
   }
-  ls <- unique(do.call(rbind, lapply(lf, function(f) q(con, paste0("DESCRIBE SELECT * FROM read_parquet(", lit(f), ", hive_partitioning = false)"))[, 1:2])))
+  ls <- unique(do.call(rbind, lapply(lf, function(f) q(con, paste0("DESCRIBE SELECT * FROM read_parquet(", eco_sql_str(f), ", hive_partitioning = false)"))[, 1:2])))
   req <- c(origin = "VARCHAR", target = "VARCHAR", link_type = "VARCHAR", relation = "VARCHAR",
            origin_in_corpus = "BOOLEAN", target_in_corpus = "BOOLEAN")
   miss <- names(req)[!names(req) %in% ls$column_name]
@@ -306,22 +306,22 @@ check_links <- function(con, dir, links, files, schemas, prefix) {
   extra <- setdiff(ls$column_name, names(req))
   bad_extra <- extra[!has_prefix(extra, prefix)]
   bad_lt <- if ("link_type" %in% ls$column_name) q(con, paste0(
-    "SELECT DISTINCT link_type FROM read_parquet(", lit_list(lf), ", union_by_name = true, hive_partitioning = false) ",
-    "WHERE link_type IS NOT NULL AND link_type NOT IN (", paste(lit(link_types()), collapse = ", "), ") ORDER BY 1"))$link_type
+    "SELECT DISTINCT link_type FROM read_parquet(", eco_sql_list(lf), ", union_by_name = true, hive_partitioning = false) ",
+    "WHERE link_type IS NOT NULL AND link_type NOT IN (", paste(eco_sql_str(link_types()), collapse = ", "), ") ORDER BY 1"))$link_type
   k1 <- c(if (length(miss)) paste("missing columns:", show(miss)),
           if (length(wrong)) paste("wrong types:", show(wrong)),
           if (length(bad_lt)) paste("`link_type` not an OpenAlex link type or NA:", show(bad_lt)),
           if (length(bad_extra)) paste("extra columns without the writer prefix:", show(bad_extra)))
   k4 <- if (length(miss)) res("K4", "not verified", "required columns missing (K1)") else {
     schemes <- paste(link_schemes(), collapse = "|")
-    src <- paste0("read_parquet(", lit_list(lf), ", union_by_name = true, hive_partitioning = false)")
+    src <- paste0("read_parquet(", eco_sql_list(lf), ", union_by_name = true, hive_partitioning = false)")
     okf <- files[vapply(schemas, function(d) "id" %in% d$column_name, TRUE)]
-    ids <- paste0("(SELECT DISTINCT id FROM read_parquet(", lit_list(okf), ", union_by_name = true, hive_partitioning = false) WHERE id IS NOT NULL)")
+    ids <- paste0("(SELECT DISTINCT id FROM read_parquet(", eco_sql_list(okf), ", union_by_name = true, hive_partitioning = false) WHERE id IS NOT NULL)")
     outside_rx <- paste0("^(https://doi\\.org/.+|https?://.+|W[0-9]+|(", schemes, "):.+)$")
     ends <- paste0("SELECT origin AS v, origin_in_corpus AS inc FROM ", src,
                    " UNION ALL SELECT target, target_in_corpus FROM ", src)
     bad_out <- q(con, paste0("SELECT v, count(*) AS n FROM (", ends, ") WHERE NOT inc AND (v IS NULL OR NOT regexp_matches(v, ",
-                             lit(outside_rx), ")) GROUP BY v ORDER BY n DESC, v"))
+                             eco_sql_str(outside_rx), ")) GROUP BY v ORDER BY n DESC, v"))
     bad_in <- q(con, paste0("SELECT DISTINCT v FROM (", ends, ") e WHERE inc AND (v IS NULL OR v NOT IN ", ids, ") ORDER BY v LIMIT 6"))$v
     n_out <- q(con, paste0("SELECT count(*) AS n FROM (", ends, ") WHERE NOT inc"))$n
     form <- function(v) ifelse(grepl("^https://doi\\.org/", v), "doi", ifelse(grepl("^https?://", v), "url", ifelse(grepl("^W[0-9]+$", v), "openalex", sub(":.*$", "", v))))

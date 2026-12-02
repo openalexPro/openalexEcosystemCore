@@ -102,10 +102,6 @@ duck <- function() {
   con
 }
 q <- function(con, sql) DBI::dbGetQuery(con, sql)
-# Short names still used in check_corpus.R.
-lit <- function(x) eco_sql_str(x)
-lit_list <- function(x) eco_sql_list(x)
-parquet_files <- function(dir) eco_parquet_files(dir)
 
 # `query=<name>` folders directly below `dir`.
 partitions <- function(dir) {
