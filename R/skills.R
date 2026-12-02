@@ -154,7 +154,8 @@ check_skills <- function(dir, known = NULL) {
 
 #' @rdname check_skills
 #' @param ecosystem Also accept mentions of the ecosystem skills (downloaded
-#'   from `rev`; skipped offline).
+#'   from `rev`; skipped offline). Mentions of openalexEcosystemCore's own skills
+#'   are always accepted.
 #' @param rev Git ref of the root repository.
 #' @export
 expect_valid_skills <- function(dir = "inst/skills", ecosystem = TRUE, rev = "main") {
@@ -164,6 +165,8 @@ expect_valid_skills <- function(dir = "inst/skills", ecosystem = TRUE, rev = "ma
     if (is.null(eco)) testthat::skip("ecosystem skills not reachable")
     known <- eco$name
   }
+  # every ecosystem package depends on the core, so its skills may be named too
+  known <- c(known, read_skills(system.file("skills", package = "openalexEcosystemCore"), "package", "", "")$name)
   p <- check_skills(dir, known)
   testthat::expect(nrow(p) == 0L, paste0("Invalid skills in ", dir, ":\n",
                                        paste0("  ", p$skill, ": ", p$problem, collapse = "\n")))

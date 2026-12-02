@@ -101,6 +101,8 @@ test_that("the root repository's skills are valid", {
   known <- paste0("openalex-", tolower(sub("^openalex", "", pkgs)))
   p <- check_skills(root, known = known)
   expect(nrow(p) == 0, paste0(p$skill, ": ", p$problem, collapse = "\n"))
+  # installed side by side, a root skill must not share a package skill's name
+  expect_length(intersect(basename(list.dirs(root, recursive = FALSE)), known), 0)
   expect_true(all(skill_list_types(root) %in% c("development", "problem")))
 })
 

@@ -16,7 +16,8 @@ expect_valid_skills(dir = "inst/skills", ecosystem = TRUE, rev = "main")
 skills); \code{NULL} skips checking mentions.}
 
 \item{ecosystem}{Also accept mentions of the ecosystem skills (downloaded
-from \code{rev}; skipped offline).}
+from \code{rev}; skipped offline). Mentions of openalexEcosystemCore's own skills
+are always accepted.}
 
 \item{rev}{Git ref of the root repository.}
 }
