@@ -1,3 +1,3 @@
 library(testthat)
-library(openalexStandard)
-test_check("openalexStandard")
+library(openalexEcosystemCore)
+test_check("openalexEcosystemCore")

@@ -1,13 +1,15 @@
-Package: openalexStandard
-Title: Check Packages and Corpora Against the openalexPro Ecosystem Standard
-Version: 0.1.0
+Package: openalexEcosystemCore
+Title: Shared Base Package of the openalexPro Ecosystem
+Version: 0.2.0
 Authors@R:
     person("Rainer M.", "Krug", , "Rainer.Krug@sib.swiss", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-7490-0066"))
-Description: Checks R packages and Parquet corpora against STANDARD.md of the
-    openalexPro ecosystem (corpus layout, works schema, provenance files,
-    identifiers, link table, package requirements) and writes compliance
-    reports. Used in package tests and by the ecosystem's compliance workflow.
+Description: Shared base package of the openalexPro ecosystem, imported by
+    its packages. Checks R packages and Parquet corpora against STANDARD.md
+    (corpus layout, works schema, provenance files, identifiers, link table,
+    package requirements), writes compliance reports and the provenance files
+    the standard requires. Used in package tests and by the ecosystem's
+    compliance workflow. Formerly 'openalexStandard'.
 License: MIT + file LICENSE
 URL: https://github.com/openalexPro/openalexPro_Ecosystem
 BugReports: https://github.com/openalexPro/openalexPro_Ecosystem/issues

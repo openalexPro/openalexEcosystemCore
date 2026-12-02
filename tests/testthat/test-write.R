@@ -45,8 +45,8 @@ test_that("use_compliance() scaffolds without overwriting", {
   expect_true(any(grepl("Config/openalexPro/standard", readLines(file.path(p, "DESCRIPTION")))))
   if (requireNamespace("desc", quietly = TRUE)) {
     dsc <- desc::desc(file = file.path(p, "DESCRIPTION"))
-    expect_true(all(c("openalexStandard", "openalexAPI") %in% dsc$get_deps()$package))
-    expect_setequal(dsc$get_remotes(), c("openalexStandard=openalexPro/openalexPro_Ecosystem/pkg/openalexStandard",
+    expect_true(all(c("openalexEcosystemCore", "openalexAPI") %in% dsc$get_deps()$package))
+    expect_setequal(dsc$get_remotes(), c("openalexEcosystemCore=openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore",
                                          "openalexAPI=openalexPro/openalexAPI"))
   }
   expect_length(suppressMessages(use_compliance(p, prefix = "foo")), 0)
@@ -75,5 +75,5 @@ test_that("derived_from records content, and external sources", {
 
 test_that("standard_example_corpus() is compliant and branch file names do not collide", {
   expect_equal(must_fail(check_corpus(standard_example_corpus(withr::local_tempdir()), api = FALSE)), character())
-  expect_false(openalexStandard:::branch_file("a/b") == openalexStandard:::branch_file("a-b"))
+  expect_false(openalexEcosystemCore:::branch_file("a/b") == openalexEcosystemCore:::branch_file("a-b"))
 })

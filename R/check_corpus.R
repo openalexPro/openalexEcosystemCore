@@ -188,7 +188,7 @@ check_dataset_json <- function(ds, dir) {
               m <- need(ds$queries[[n]]); if (length(m)) paste0("queries.", n, ".", m)
             })))
   fp <- content_fingerprint(dir)
-  d5 <- if (is.null(ds$content)) res("D5", "fail", "no `content` fingerprint", "write it with `openalexStandard::write_dataset_json()`")
+  d5 <- if (is.null(ds$content)) res("D5", "fail", "no `content` fingerprint", "write it with `openalexEcosystemCore::write_dataset_json()`")
   else if (!identical(ds$content, fp)) res("D5", "fail", paste0("`content` ", ds$content, " but the data give ", fp),
                                            "rewrite `_dataset.json` after writing the data")
   else res("D5", "pass", fp)

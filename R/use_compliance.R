@@ -3,7 +3,7 @@
 #' Like the usethis functions: adds what a package needs to be checked against
 #' STANDARD.md, and never overwrites an existing file.
 #'
-#' - `Config/openalexPro/standard` in `DESCRIPTION` (P2a), and openalexStandard
+#' - `Config/openalexPro/standard` in `DESCRIPTION` (P2a), and openalexEcosystemCore
 #'   and openalexAPI in Suggests and Remotes (with the desc package, if
 #'   installed; else a message), whether or not they are installed;
 #' - writers and transformers: `R/example_corpus.R` with a stub of
@@ -42,15 +42,15 @@ use_compliance <- function(path = ".", prefix = NULL, kind = NULL) {
     append_line(file.path(path, "DESCRIPTION"), paste0("Config/openalexPro/standard: ", standard_version()))
     done <- c(done, "DESCRIPTION")
   }
-  sugg <- c("openalexStandard", "openalexAPI", if (writes) "withr")
+  sugg <- c("openalexEcosystemCore", "openalexAPI", if (writes) "withr")
   have <- trimws(sub("\\(.*$", "", unlist(strsplit(c(d$Suggests, d$Imports, d$Depends, ""), ","))))
   need <- setdiff(sugg, have)
   if (length(need)) {
     if (requireNamespace("desc", quietly = TRUE)) {
       # Written directly: usethis refuses packages that are not installed.
-      # openalexAPI is on GitHub only, openalexStandard also on the openalexpro
+      # openalexAPI is on GitHub only, openalexEcosystemCore also on the openalexpro
       # r-universe; both go to Remotes (named, so pak matches them).
-      remotes <- c(openalexStandard = "openalexPro/openalexPro_Ecosystem/pkg/openalexStandard",
+      remotes <- c(openalexEcosystemCore = "openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore",
                    openalexAPI = "openalexPro/openalexAPI")
       dsc <- desc::desc(file = file.path(path, "DESCRIPTION"))
       for (s in need) dsc$set_dep(s, "Suggests")
@@ -77,16 +77,16 @@ use_compliance <- function(path = ".", prefix = NULL, kind = NULL) {
       "  # TODO: write a few works from data in inst/extdata to",
       "  #   file.path(corpus, \"query=example\", \"data.parquet\"),",
       "  # with _query.json / _query.html in that folder, then:",
-      paste0("  # openalexStandard::write_dataset_json(corpus, \"", pkg, "\", utils::packageVersion(\"", pkg, "\"),"),
+      paste0("  # openalexEcosystemCore::write_dataset_json(corpus, \"", pkg, "\", utils::packageVersion(\"", pkg, "\"),"),
       paste0("  #   prefix = \"", prefix, "\", id_format = \"", prefix, ":<id>\")"),
-      "  # openalexStandard::write_links(links, file.path(out, \"links\"), \"example\", corpus_ids = ids)",
+      "  # openalexEcosystemCore::write_links(links, file.path(out, \"links\"), \"example\", corpus_ids = ids)",
       paste0("  stop(\"", fn, "() is not implemented yet\")"),
       "}"))
     add_file("tests/testthat/test-compliance.R", c(
       "test_that(\"the example corpus follows the ecosystem standard\", {",
-      "  skip_if_not_installed(\"openalexStandard\")",
+      "  skip_if_not_installed(\"openalexEcosystemCore\")",
       paste0("  corpus <- ", fn, "(withr::local_tempdir())"),
-      "  openalexStandard::expect_compliant_corpus(corpus, api = FALSE)",
+      "  openalexEcosystemCore::expect_compliant_corpus(corpus, api = FALSE)",
       "})",
       "",
       "test_that(\"openalexAPI can serve the example corpus\", {",

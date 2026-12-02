@@ -22,11 +22,11 @@ test_that("expect_compliant_corpus() passes and fails", {
 })
 
 test_that("id_format templates become regexes", {
-  expect_true(grepl(openalexStandard:::id_format_regex("zenodo:<id>"), "zenodo:123"))
-  rx <- openalexStandard:::id_format_regex("policy:<source>:<document id>")
+  expect_true(grepl(openalexEcosystemCore:::id_format_regex("zenodo:<id>"), "zenodo:123"))
+  rx <- openalexEcosystemCore:::id_format_regex("policy:<source>:<document id>")
   expect_true(grepl(rx, "policy:cbd:12:3"))
   expect_false(grepl(rx, "policy:cbd"))
-  expect_false(grepl(openalexStandard:::id_format_regex("https://openalex.org/<id>"), "https://openalex.org/a/b"))
+  expect_false(grepl(openalexEcosystemCore:::id_format_regex("https://openalex.org/<id>"), "https://openalex.org/a/b"))
 })
 
 test_that("transformers need derived_from, and changed inputs are caught", {

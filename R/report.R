@@ -63,7 +63,7 @@ compliance_report <- function(path, out_dir = NULL, redact = FALSE, repo = NULL,
     package = attr(pk, "package"), version = attr(pk, "version"),
     repo = repo, ref = ref, commit = commit,
     standard = standard_version(),
-    checker = as.character(utils::packageVersion("openalexStandard")),
+    checker = as.character(utils::packageVersion("openalexEcosystemCore")),
     kind = kind, prefix = prefix, corpus = note,
     must_open = sum(out$level == "MUST" & out$status == "fail"),
     should_open = sum(out$level == "SHOULD" & out$status == "fail"))
@@ -143,7 +143,7 @@ write_report <- function(r, file, redact = FALSE) {
            if (!is.null(m$commit)) paste0(" ", substr(m$commit, 1, 7))),
     paste0("- **Kind:** ", paste(m$kind, collapse = ", "), if (!is.null(m$prefix)) paste0(" (prefix `", m$prefix, "`)")),
     paste0("- **Corpus:** ", m$corpus),
-    paste0("- **Standard:** [STANDARD.md](", std_url(), ") ", m$standard, " (checker openalexStandard ", m$checker, ")"),
+    paste0("- **Standard:** [STANDARD.md](", std_url(), ") ", m$standard, " (checker openalexEcosystemCore ", m$checker, ")"),
     if (redact) c("", "_Private repository: details and fixes are not published._"),
     "", legend())
 
@@ -240,7 +240,7 @@ issue_url <- function(m, f, redact) {
   body <- c(items, "",
             paste0("Checked: ", m$package, " ", m$version, if (!is.null(m$ref)) paste0(" @ ", m$ref),
                    if (!is.null(m$commit)) paste0(" ", substr(m$commit, 1, 7)),
-                   ", STANDARD.md ", m$standard, ", openalexStandard ", m$checker),
+                   ", STANDARD.md ", m$standard, ", openalexEcosystemCore ", m$checker),
             if (!is.null(page)) paste0("Report: ", page))
   body <- paste(body, collapse = "\n")
   if (nchar(body) > 5000) body <- paste0(substr(body, 1, 5000), "\n\n(cut; see the report)")

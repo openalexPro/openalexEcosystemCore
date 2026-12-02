@@ -79,7 +79,7 @@ compliance_index <- function(site = "compliance", state = jsonlite::read_json(fi
     "---", "title: openalexPro ecosystem compliance", "---", "",
     "# openalexPro ecosystem compliance", "",
     paste0("Packages checked against [STANDARD.md](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md) ",
-           "by [openalexStandard](https://github.com/openalexPro/openalexPro_Ecosystem/tree/main/pkg/openalexStandard). ",
+           "by [openalexEcosystemCore](https://github.com/openalexPro/openalexPro_Ecosystem/tree/main/pkg/openalexEcosystemCore). ",
            "Re-checked daily at 00:00 UTC when a branch, the standard or the checker changed."), "",
     legend(), "",
     "| Package | Branch | Verdict | MUST open | SHOULD open | Commit | |",

@@ -36,7 +36,7 @@ make_corpus <- function(break_it = NULL, root = withr::local_tempdir(.local_envi
   ds <- list(standard = "0.1", type = "works",
              writer = list(package = "openalexImportZenodo", version = "0.1.0", prefix = "zenodo"),
              partition_keys = list("query"), id_format = "zenodo:<conceptrecid>",
-             content = if (is("bad_content")) "sha256:0" else openalexStandard::content_fingerprint(corpus))
+             content = if (is("bad_content")) "sha256:0" else openalexEcosystemCore::content_fingerprint(corpus))
   if (is("timestamp")) ds$built <- "2026-11-27T10:00:00Z"
   if (!is("no_dataset")) jsonlite::write_json(ds, file.path(corpus, "_dataset.json"), auto_unbox = TRUE)
   corpus

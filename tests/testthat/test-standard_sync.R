@@ -24,7 +24,7 @@ test_that("prefixes and schemes match STANDARD.md", {
 
 test_that("section headings exist in STANDARD.md", {
   h <- sub("^#+ ", "", grep("^## ", std(), value = TRUE))
-  s <- openalexStandard:::sections()
+  s <- openalexEcosystemCore:::sections()
   expect_true(all(stats::na.omit(s$heading) %in% h))
 })
 

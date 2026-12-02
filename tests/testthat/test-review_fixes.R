@@ -15,7 +15,7 @@ test_that("a mixed-writer corpus accepts every writer's prefix", {
 test_that("doi:, url: and openalex: are not link-end schemes (K4)", {
   l <- data.frame(origin = "zenodo:1", target = "doi:10.1/X", link_type = NA, relation = NA)
   expect_error(write_links(l, withr::local_tempdir(), "a", corpus_ids = "zenodo:1"), "K4")
-  expect_false("doi" %in% openalexStandard:::link_schemes())
+  expect_false("doi" %in% openalexEcosystemCore:::link_schemes())
 })
 
 test_that("records without id fail I2, not S6, and do not hide K4 membership", {
