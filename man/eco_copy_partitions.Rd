@@ -6,7 +6,7 @@
 \usage{
 eco_copy_partitions(
   project_folder,
-  out,
+  output,
   name = NULL,
   parts = c("corpus", "links"),
   skip_missing = FALSE,
@@ -17,7 +17,7 @@ eco_copy_partitions(
 \arguments{
 \item{project_folder}{Source project folder.}
 
-\item{out}{Target project folder.}
+\item{output}{Target project folder.}
 
 \item{name}{Names of the queries; \code{NULL} for all in \code{project_folder/corpus}.}
 
@@ -26,7 +26,7 @@ eco_copy_partitions(
 \item{skip_missing}{\code{TRUE} skips a partition missing in one of \code{parts};
 \code{FALSE} stops.}
 
-\item{marker}{\code{NULL}, or a function called with \code{out/corpus} after the copy
+\item{marker}{\code{NULL}, or a function called with \code{output/corpus} after the copy
 (when that exists) to write its \verb{_dataset.json} (the selection has its own
 fingerprint, D5), e.g. \code{function(d) write_dataset_json(d, ...)}.}
 
@@ -34,11 +34,11 @@ fingerprint, D5), e.g. \code{function(d) write_dataset_json(d, ...)}.}
 \code{"run zenodo_fetch() first."}.}
 }
 \value{
-The path \code{out/corpus}, invisibly.
+The path \code{output/corpus}, invisibly.
 }
 \description{
 Copies \verb{<part>/query=<name>/} (for each of \code{parts}, by default \code{corpus} and
-\code{links}) from \code{project_folder} to \code{out}, replacing partitions of the same
-name there, e.g. to serve a subset or combine it with other corpora. \code{out}
+\code{links}) from \code{project_folder} to \code{output}, replacing partitions of the same
+name there, e.g. to serve a subset or combine it with other corpora. \code{output}
 must not be inside \code{project_folder}.
 }

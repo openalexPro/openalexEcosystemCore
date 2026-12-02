@@ -48,27 +48,27 @@ eco_check_name <- function(name, strict = TRUE) {
 #' Copy query partitions of a project folder to another one
 #'
 #' Copies `<part>/query=<name>/` (for each of `parts`, by default `corpus` and
-#' `links`) from `project_folder` to `out`, replacing partitions of the same
-#' name there, e.g. to serve a subset or combine it with other corpora. `out`
+#' `links`) from `project_folder` to `output`, replacing partitions of the same
+#' name there, e.g. to serve a subset or combine it with other corpora. `output`
 #' must not be inside `project_folder`.
 #'
 #' @param project_folder Source project folder.
-#' @param out Target project folder.
+#' @param output Target project folder.
 #' @param name Names of the queries; `NULL` for all in `project_folder/corpus`.
 #' @param parts Sub folders to copy from.
 #' @param skip_missing `TRUE` skips a partition missing in one of `parts`;
 #'   `FALSE` stops.
-#' @param marker `NULL`, or a function called with `out/corpus` after the copy
+#' @param marker `NULL`, or a function called with `output/corpus` after the copy
 #'   (when that exists) to write its `_dataset.json` (the selection has its own
 #'   fingerprint, D5), e.g. `function(d) write_dataset_json(d, ...)`.
 #' @param hint Appended to the error for names that are not built, e.g.
 #'   `"run zenodo_fetch() first."`.
-#' @return The path `out/corpus`, invisibly.
+#' @return The path `output/corpus`, invisibly.
 #' @export
-eco_copy_partitions <- function(project_folder, out, name = NULL, parts = c("corpus", "links"),
+eco_copy_partitions <- function(project_folder, output, name = NULL, parts = c("corpus", "links"),
                                 skip_missing = FALSE, marker = NULL, hint = NULL) {
-  if (startsWith(paste0(eco_real_path(out), "/"), paste0(eco_real_path(project_folder), "/"))) {
-    stop("`out` must not be inside `project_folder`.", call. = FALSE)
+  if (startsWith(paste0(eco_real_path(output), "/"), paste0(eco_real_path(project_folder), "/"))) {
+    stop("`output` must not be inside `project_folder`.", call. = FALSE)
   }
   built <- sub("^query=", "", partitions(file.path(project_folder, "corpus")))
   name <- name %||% built
@@ -82,13 +82,13 @@ eco_copy_partitions <- function(project_folder, out, name = NULL, parts = c("cor
         if (skip_missing) next
         stop("Missing: ", from, call. = FALSE)
       }
-      to <- file.path(out, part)
+      to <- file.path(output, part)
       dir.create(to, recursive = TRUE, showWarnings = FALSE)
       unlink(file.path(to, basename(from)), recursive = TRUE)
       if (!all(file.copy(from, to, recursive = TRUE))) stop("Could not copy ", from, call. = FALSE)
     }
   }
-  corpus <- file.path(out, "corpus")
+  corpus <- file.path(output, "corpus")
   if (!is.null(marker) && dir.exists(corpus)) marker(corpus)
   invisible(corpus)
 }

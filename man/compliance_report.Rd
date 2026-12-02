@@ -6,7 +6,7 @@
 \usage{
 compliance_report(
   path,
-  out_dir = NULL,
+  output = NULL,
   redact = FALSE,
   repo = NULL,
   ref = NULL,
@@ -19,7 +19,7 @@ compliance_report(
 \arguments{
 \item{path}{Package source folder.}
 
-\item{out_dir}{Folder to write \code{report.md} and \code{report.json} to; \code{NULL}
+\item{output}{Folder to write \code{report.md} and \code{report.json} to; \code{NULL}
 writes nothing.}
 
 \item{redact}{Also write \code{report_public.md} / \code{report_public.json} without

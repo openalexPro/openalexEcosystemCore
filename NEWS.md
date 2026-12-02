@@ -1,5 +1,7 @@
 # openalexEcosystemCore (development)
 
+* **Breaking:** argument names follow STANDARD P10: `compliance_report(output =)` (was `out_dir`), `standard_example_corpus(output)` and `eco_copy_partitions(project_folder, output)` (were `out`). `check_package()` checks P10.
+
 * Shared helpers that replace copies in the ecosystem packages: `eco_duckdb()`,
   `eco_con()`, `eco_parse_bytes()`, `eco_total_ram_bytes()`, `eco_sql_str()`,
   `eco_sql_list()`, `eco_normalize_doi()`, `eco_oa_id()`, `eco_is_oa_id()`,

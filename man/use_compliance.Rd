@@ -27,7 +27,7 @@ STANDARD.md, and never overwrites an existing file.
 and openalexAPI in Suggests and Remotes (with the desc package, if
 installed; else a message), whether or not they are installed;
 \item writers and transformers: \code{R/example_corpus.R} with a stub of
-\verb{<prefix>_example_corpus(out)} to fill in (P7), and
+\verb{<prefix>_example_corpus(output)} to fill in (P7), and
 \code{tests/testthat/test-compliance.R} running \code{expect_compliant_corpus()} and
 \code{openalexAPI::prepare_corpus()} on it (P4);
 \item \code{.github/workflows/compliance.yml} calling the ecosystem's reusable

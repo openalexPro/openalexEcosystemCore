@@ -4,10 +4,10 @@
 \alias{standard_example_corpus}
 \title{A small corpus that follows STANDARD.md}
 \usage{
-standard_example_corpus(out = tempfile())
+standard_example_corpus(output = tempfile())
 }
 \arguments{
-\item{out}{Project folder to write into.}
+\item{output}{Project folder to write into.}
 }
 \value{
 The path of the corpus folder.
@@ -15,6 +15,6 @@ The path of the corpus folder.
 \description{
 Writes three works (\verb{zenodo:} ids, as written by openalexImportZenodo) with
 \verb{_dataset.json}, \verb{_query.json}, \verb{_query.html} and a link table below the
-project folder \code{out}, and returns the corpus folder. Used to test packages
+project folder \code{output}, and returns the corpus folder. Used to test packages
 that read corpora (A2) and annotators (P7a).
 }

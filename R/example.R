@@ -2,13 +2,13 @@
 #'
 #' Writes three works (`zenodo:` ids, as written by openalexImportZenodo) with
 #' `_dataset.json`, `_query.json`, `_query.html` and a link table below the
-#' project folder `out`, and returns the corpus folder. Used to test packages
+#' project folder `output`, and returns the corpus folder. Used to test packages
 #' that read corpora (A2) and annotators (P7a).
-#' @param out Project folder to write into.
+#' @param output Project folder to write into.
 #' @return The path of the corpus folder.
 #' @export
-standard_example_corpus <- function(out = tempfile()) {
-  corpus <- file.path(out, "corpus")
+standard_example_corpus <- function(output = tempfile()) {
+  corpus <- file.path(output, "corpus")
   part <- file.path(corpus, "query=example")
   dir.create(part, recursive = TRUE, showWarnings = FALSE)
   con <- duck()
@@ -26,7 +26,7 @@ standard_example_corpus <- function(out = tempfile()) {
   writeLines("<p>Example corpus of openalexEcosystemCore.</p>", file.path(part, "_query.html"))
   write_links(data.frame(origin = c("zenodo:1", "zenodo:2"), target = c("zenodo:2", "isbn:9783947851034"),
                          link_type = c(link_types()[1], NA), relation = c("Cites", "IsSupplementTo")),
-              file.path(out, "links"), "example", corpus_ids = c("zenodo:1", "zenodo:2", "zenodo:3"))
+              file.path(output, "links"), "example", corpus_ids = c("zenodo:1", "zenodo:2", "zenodo:3"))
   write_dataset_json(corpus, "openalexEcosystemCore", utils::packageVersion("openalexEcosystemCore"), "zenodo",
                      "zenodo:<conceptrecid>")
   corpus

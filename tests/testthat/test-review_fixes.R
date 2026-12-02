@@ -40,7 +40,7 @@ test_that("records without id fail I2, not S6, and do not hide K4 membership", {
 test_that("an example corpus that fails to build fails P7 and the verdict", {
   skip_if_not_installed("pkgload")
   p <- fake_pkg("openalexImportFoo", c("zenodo_example_corpus", "foo_as_corpus"), files = list(
-    "R/ex.R" = c('zenodo_example_corpus <- function(out) stop("boom")', "foo_as_corpus <- function(out) NULL")))
+    "R/ex.R" = c('zenodo_example_corpus <- function(output) stop("boom")', "foo_as_corpus <- function(output) NULL")))
   r <- compliance_report(p, api = FALSE)
   expect_equal(r$status[r$rule == "P7"], "fail")
   expect_equal(attr(r, "meta")$verdict, "not compliant")

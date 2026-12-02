@@ -1,6 +1,6 @@
 #' Check an R package source against STANDARD.md
 #'
-#' Checks the package rules (P1-P9) from `DESCRIPTION`, `NAMESPACE` and the
+#' Checks the package rules (P1-P10) from `DESCRIPTION`, `NAMESPACE` and the
 #' source, works out which kinds of package it is (writer, consumer,
 #' transformer, annotator; STANDARD.md section 8), and flags code to review for
 #' A1 and A3. Works for any package, in the ecosystem or not.
@@ -63,6 +63,10 @@ check_package <- function(path, kind = NULL, manifest = NULL) {
   p9 <- if (!length(r_floor)) res("P9", "fail", "no R version floor", "declare `R (>= 4.5)` in Depends")
   else if (package_version(sub("^.*>=\\s*", "", r_floor)) < "4.5") res("P9", "fail", paste0("`", r_floor, ")`"), "declare `R (>= 4.5)`")
   else res("P9", "pass", paste0("`", r_floor, ")`"))
+  old <- old_arguments(file.path(path, "R"), exports)
+  p10 <- if (length(old)) res("P10", "fail", paste("arguments with old names:", show(old)),
+                              paste("rename:", paste(names(argument_names()), "->", argument_names(), collapse = ", ")))
+  else res("P10", "pass", "argument names follow P10")
 
   ex_name <- if (!is.null(prefix)) paste0(prefix, "_example_corpus")
   has_ex <- if (!is.null(ex_name)) ex_name %in% exports else any(grepl("_example_corpus$", exports))
@@ -83,7 +87,7 @@ check_package <- function(path, kind = NULL, manifest = NULL) {
       if (length(hit)) res("P4", "pass", paste("test:", tests$where[hit[1]]))
       else res("P4", "fail", "no test calls `openalexAPI::prepare_corpus()`", "add one on the example corpus (P7)")
     },
-    p6, p6a, p8, p9,
+    p6, p6a, p8, p9, p10,
     if (is("annotator")) {
       an <- if (!is.null(prefix)) paste0(prefix, "_example_annotation")
       if (!is.null(an) && an %in% exports) res("P7a", "pass", paste0("`", an, "()`"))
@@ -173,4 +177,25 @@ source_lines <- function(dir) {
     data.frame(where = paste0(basename(dirname(x)), "/", basename(x), ":", seq_along(l)), text = l,
                stringsAsFactors = FALSE)
   }))
+}
+
+# P10: old argument name -> ecosystem name
+argument_names <- function() c(project_dir = "project_folder", out = "output", out_dir = "output",
+                               output_dir = "output", corpus_dir = "corpus", quiet = "verbose",
+                               temp_directory = "temp_dir", delete_existing = "overwrite")
+
+# "fun(arg)" for each exported function below `dir` with an old argument name (P10).
+old_arguments <- function(dir, exports) {
+  f <- if (dir.exists(dir)) list.files(dir, "\\.[Rr]$", full.names = TRUE) else character()
+  hits <- unlist(lapply(f, function(x) {
+    ex <- tryCatch(parse(x, keep.source = FALSE), error = function(e) expression())
+    unlist(lapply(ex, function(e) {
+      if (!is.call(e) || !is.name(e[[1]]) || !as.character(e[[1]]) %in% c("<-", "=") || !is.name(e[[2]])) return(NULL)
+      fn <- as.character(e[[2]]); v <- e[[3]]
+      if (!fn %in% exports || !is.call(v) || !identical(v[[1]], as.name("function"))) return(NULL)
+      a <- intersect(names(v[[2]]), names(argument_names()))
+      if (length(a)) paste0(fn, "(", a, ")")
+    }))
+  }))
+  sort(unique(hits))
 }

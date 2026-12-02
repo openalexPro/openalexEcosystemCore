@@ -7,7 +7,7 @@
 #'   and openalexAPI in Suggests and Remotes (with the desc package, if
 #'   installed; else a message), whether or not they are installed;
 #' - writers and transformers: `R/example_corpus.R` with a stub of
-#'   `<prefix>_example_corpus(out)` to fill in (P7), and
+#'   `<prefix>_example_corpus(output)` to fill in (P7), and
 #'   `tests/testthat/test-compliance.R` running `expect_compliant_corpus()` and
 #'   `openalexAPI::prepare_corpus()` on it (P4);
 #' - `.github/workflows/compliance.yml` calling the ecosystem's reusable
@@ -66,20 +66,20 @@ use_compliance <- function(path = ".", prefix = NULL, kind = NULL) {
     add_file("R/example_corpus.R", c(
       paste0("#' Write a small example corpus (openalexPro ecosystem standard, P7)"),
       "#'",
-      "#' Writes a corpus that follows STANDARD.md below the project folder `out`",
+      "#' Writes a corpus that follows STANDARD.md below the project folder `output`",
       "#' (the corpus folder and its sibling `links/`), offline from data shipped",
       "#' with the package, and returns the path of the corpus folder.",
-      "#' @param out Project folder to write into.",
+      "#' @param output Project folder to write into.",
       "#' @return The path of the corpus folder.",
       "#' @export",
-      paste0(fn, " <- function(out = tempfile()) {"),
-      "  corpus <- file.path(out, \"corpus\")",
+      paste0(fn, " <- function(output = tempfile()) {"),
+      "  corpus <- file.path(output, \"corpus\")",
       "  # TODO: write a few works from data in inst/extdata to",
       "  #   file.path(corpus, \"query=example\", \"data.parquet\"),",
       "  # with _query.json / _query.html in that folder, then:",
       paste0("  # openalexEcosystemCore::write_dataset_json(corpus, \"", pkg, "\", utils::packageVersion(\"", pkg, "\"),"),
       paste0("  #   prefix = \"", prefix, "\", id_format = \"", prefix, ":<id>\")"),
-      "  # openalexEcosystemCore::write_links(links, file.path(out, \"links\"), \"example\", corpus_ids = ids)",
+      "  # openalexEcosystemCore::write_links(links, file.path(output, \"links\"), \"example\", corpus_ids = ids)",
       paste0("  stop(\"", fn, "() is not implemented yet\")"),
       "}"))
     add_file("tests/testthat/test-compliance.R", c(

@@ -40,8 +40,8 @@ test_that("compliance_report() builds the example corpus and writes the report",
   skip_if_not_installed("pkgload")
   helper <- readLines(test_path("helper-corpus.R"))
   p <- fake_pkg("openalexImportFoo", c("zenodo_example_corpus", "foo_as_corpus"), files = list(
-    "R/ex.R" = c(helper, "zenodo_example_corpus <- function(out) make_corpus(root = out)",
-                 "foo_as_corpus <- function(out) NULL")))
+    "R/ex.R" = c(helper, "zenodo_example_corpus <- function(output) make_corpus(root = output)",
+                 "foo_as_corpus <- function(output) NULL")))
   out <- withr::local_tempdir()
   r <- compliance_report(p, out, redact = TRUE, api = FALSE)
   m <- attr(r, "meta")
@@ -63,8 +63,8 @@ test_that("P3 is n/a outside openalexImport* packages", {
 test_that("redacted reports leak no error text, paths or provenance; publish fails closed", {
   skip_if_not_installed("pkgload")
   p <- fake_pkg("openalexImportFoo", c("zenodo_example_corpus", "foo_as_corpus"), files = list(
-    "R/ex.R" = c('zenodo_example_corpus <- function(out) stop("boom at /secret/path")',
-                 "foo_as_corpus <- function(out) NULL")))
+    "R/ex.R" = c('zenodo_example_corpus <- function(output) stop("boom at /secret/path")',
+                 "foo_as_corpus <- function(output) NULL")))
   out <- withr::local_tempdir()
   compliance_report(p, out, redact = TRUE, api = FALSE, repo = "o/r", ref = "dev")
   pub <- c(readLines(file.path(out, "report_public.md")), readLines(file.path(out, "report_public.json")))
@@ -78,4 +78,15 @@ test_that("redacted reports leak no error text, paths or provenance; publish fai
                        file.path(art, "x", "target.json"), auto_unbox = TRUE)
   compliance_publish(art, site)
   expect_false(any(grepl("secret", readLines(file.path(site, "o", "r", "dev.md")))))
+})
+
+test_that("P10 flags old argument names of exported functions only", {
+  st <- function(files, ex = "f") {
+    r <- check_package(fake_pkg("someReader", ex, files = files)); r[r$rule == "P10", c("status", "evidence")]
+  }
+  expect_equal(st(list("R/a.R" = "f <- function(project_folder, output, verbose = TRUE) NULL"))$status, "pass")
+  r <- st(list("R/a.R" = c("f <- function(project_dir, quiet = FALSE) NULL", "g <- function(output) NULL")))
+  expect_equal(r$status, "fail")
+  expect_match(r$evidence, "f(project_dir)", fixed = TRUE)
+  expect_false(grepl("g(out)", r$evidence, fixed = TRUE)) # g is not exported
 })

@@ -12,7 +12,7 @@
 #' package gives an identical file.
 #'
 #' @param path Package source folder.
-#' @param out_dir Folder to write `report.md` and `report.json` to; `NULL`
+#' @param output Folder to write `report.md` and `report.json` to; `NULL`
 #'   writes nothing.
 #' @param redact Also write `report_public.md` / `report_public.json` without
 #'   evidence and fixes (for private repositories).
@@ -22,7 +22,7 @@
 #' @param api Run `openalexAPI::prepare_corpus()` on the example corpus.
 #' @return The results (a data frame) with attribute `meta`, invisibly.
 #' @export
-compliance_report <- function(path, out_dir = NULL, redact = FALSE, repo = NULL, ref = NULL,
+compliance_report <- function(path, output = NULL, redact = FALSE, repo = NULL, ref = NULL,
                               commit = NULL, kind = NULL, manifest = NULL, api = TRUE) {
   pk <- check_package(path, kind = kind, manifest = manifest)
   kind <- attr(pk, "kind")
@@ -71,10 +71,10 @@ compliance_report <- function(path, out_dir = NULL, redact = FALSE, repo = NULL,
   meta$verdict <- if (meta$must_open > 0) "not compliant" else if (incomplete) "incomplete" else "compliant"
   attr(out, "meta") <- meta
   attr(out, "provenance") <- prov
-  if (!is.null(out_dir)) {
-    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-    write_report(out, file.path(out_dir, "report"), redact = FALSE)
-    if (isTRUE(redact)) write_report(out, file.path(out_dir, "report_public"), redact = TRUE)
+  if (!is.null(output)) {
+    dir.create(output, recursive = TRUE, showWarnings = FALSE)
+    write_report(out, file.path(output, "report"), redact = FALSE)
+    if (isTRUE(redact)) write_report(out, file.path(output, "report_public"), redact = TRUE)
   }
   invisible(out)
 }
