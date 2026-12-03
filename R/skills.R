@@ -27,7 +27,9 @@
 #'   download ecosystem skills from. The setting `skills_source`
 #'   (`eco_set("openalexEcosystemCore", skills_source = "<root>/skills")`, or the
 #'   environment variable `OPENALEXECOSYSTEMCORE_SKILLS_SOURCE`) uses a local
-#'   folder instead, e.g. offline or before changes reach `main`.
+#'   folder instead, e.g. offline or before changes reach `main`; its version is
+#'   the last commit that changed the folder (`-dirty` with uncommitted
+#'   changes), or `"local"` outside git.
 #' @return `skill_list()`: a data frame with `name`, `type`, `source` (package
 #'   or `"ecosystem"`), `version` (package version, or the commit of the root
 #'   repository), `description`, `status` (`"not installed"`, `"installed"`,
@@ -245,12 +247,23 @@ ecosystem_packages <- function() {
 
 .skills_cache <- new.env(parent = emptyenv())
 
+# Version of a local skills folder: the last commit that changed it, with
+# "-dirty" when it has uncommitted changes; "local" outside git.
+local_skills_version <- function(dir) {
+  git <- function(...) suppressWarnings(tryCatch(
+    system2("git", c("-C", shQuote(normalizePath(dir)), ...), stdout = TRUE, stderr = FALSE),
+    error = function(e) character()))
+  sha <- git("log", "-1", "--format=%H", "--", ".")
+  if (length(sha) != 1L || !nzchar(sha)) return("local")
+  if (length(git("status", "--porcelain", "--", "."))) paste0(sha, "-dirty") else sha
+}
+
 # The root repository's skills/ at `rev`, downloaded once per session.
 ecosystem_skills <- function(rev = "main") {
   local <- eco_get("openalexEcosystemCore", "skills_source")
   if (nzchar(local) && is.null(.skills_cache[[rev]])) {
     if (!dir.exists(local)) stop("Setting `skills_source` is not a folder: ", local, call. = FALSE)
-    return(read_skills(local, "problem", "ecosystem", "local"))
+    return(read_skills(local, "problem", "ecosystem", local_skills_version(local)))
   }
   src <- .skills_cache[[rev]] %||% (.skills_cache[[rev]] <- download_skills(rev))
   read_skills(src$dir, "problem", "ecosystem", src$commit)

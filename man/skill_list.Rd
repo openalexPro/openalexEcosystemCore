@@ -47,7 +47,9 @@ installed ecosystem packages: those with \code{Config/openalexPro/standard} in
 download ecosystem skills from. The setting \code{skills_source}
 (\code{eco_set("openalexEcosystemCore", skills_source = "<root>/skills")}, or the
 environment variable \code{OPENALEXECOSYSTEMCORE_SKILLS_SOURCE}) uses a local
-folder instead, e.g. offline or before changes reach \code{main}.}
+folder instead, e.g. offline or before changes reach \code{main}; its version is
+the last commit that changed the folder (\code{-dirty} with uncommitted
+changes), or \code{"local"} outside git.}
 
 \item{skill}{Names of the skills to install; \code{NULL} for all of \code{which}.}
 

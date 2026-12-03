@@ -114,3 +114,17 @@ test_that("the setting skills_source uses a local folder", {
   expect_equal(s$name, "openalex-local")
   expect_equal(s$version, "local")
 })
+
+test_that("a local skills folder in git is versioned by its last commit", {
+  skip_if(Sys.which("git") == "", "no git")
+  d <- withr::local_tempdir()
+  make_skill(d, "openalex-local", type = "problem")
+  git <- function(...) system2("git", c("-C", d, ...), stdout = TRUE, stderr = TRUE)
+  git("init", "-q")
+  git("add", ".")
+  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
+  sha <- git("rev-parse", "HEAD")
+  expect_equal(local_skills_version(d), sha)
+  cat("changed\n", file = file.path(d, "openalex-local", "SKILL.md"), append = TRUE)
+  expect_equal(local_skills_version(d), paste0(sha, "-dirty"))
+})
