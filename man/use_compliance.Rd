@@ -32,6 +32,8 @@ installed; else a message), whether or not they are installed;
 \code{openalexAPI::prepare_corpus()} on it (P4);
 \item \code{.github/workflows/compliance.yml} calling the ecosystem's reusable
 \code{compliance-check} workflow with \code{fail-on: none}.
+\item \code{air.toml} and \code{jarl.toml}, the ecosystem's settings for the air formatter
+and the jarl linter (\verb{air format .}, \verb{jarl check .}), also in \code{.Rbuildignore}.
 }
 
 Run \code{devtools::document()} afterwards, so the stub is exported.
