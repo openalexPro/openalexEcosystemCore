@@ -194,6 +194,9 @@ style_config <- function(tool) {
     jarl = c(
       "# jarl linter settings of the openalexPro ecosystem (jarl check .)",
       "[lint]",
+      "# jarl's coalesce fix ignores operator precedence (x %||% a + b) and",
+      "# rewrites a `%||%` definition into a self-call; fix those by hand.",
+      "unfixable = [\"coalesce\"]",
       "",
       "# `<<-` in closures is allowed; `:::` and `->>` are not.",
       "[lint.undesirable_operator]",
