@@ -14,7 +14,12 @@
 eco_normalize_doi <- function(x) {
   x <- trimws(as.character(x))
   x <- sub("^doi:\\s*", "", x, ignore.case = TRUE)
-  x <- tolower(trimws(sub("^https?://(dx\\.)?doi\\.org/", "", x, ignore.case = TRUE)))
+  x <- tolower(trimws(sub(
+    "^https?://(dx\\.)?doi\\.org/",
+    "",
+    x,
+    ignore.case = TRUE
+  )))
   x[!is.na(x) & !nzchar(x)] <- NA_character_
   x
 }
@@ -39,17 +44,28 @@ eco_normalize_doi <- function(x) {
 eco_oa_id <- function(x, form = c("bare", "url")) {
   form <- match.arg(form)
   x <- trimws(as.character(x))
-  bare <- toupper(sub("^(https?://(www\\.)?openalex\\.org/|openalex:)", "", x, ignore.case = TRUE))
+  bare <- toupper(sub(
+    "^(https?://(www\\.)?openalex\\.org/|openalex:)",
+    "",
+    x,
+    ignore.case = TRUE
+  ))
   bare[!eco_is_oa_id(x)] <- NA_character_
-  if (form == "url") bare[!is.na(bare)] <- paste0("https://openalex.org/", bare[!is.na(bare)])
+  if (form == "url") {
+    bare[!is.na(bare)] <- paste0("https://openalex.org/", bare[!is.na(bare)])
+  }
   bare
 }
 
 #' @rdname eco_oa_id
 #' @export
 eco_is_oa_id <- function(x) {
-  !is.na(x) & grepl("^(https?://(www\\.)?openalex\\.org/|openalex:)?[WASICPFTKG][0-9]+$", trimws(as.character(x)),
-                    ignore.case = TRUE)
+  !is.na(x) &
+    grepl(
+      "^(https?://(www\\.)?openalex\\.org/|openalex:)?[WASICPFTKG][0-9]+$",
+      trimws(as.character(x)),
+      ignore.case = TRUE
+    )
 }
 
 #' Matching key of an id

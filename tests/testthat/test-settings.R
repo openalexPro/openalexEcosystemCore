@@ -1,12 +1,19 @@
 local_settings <- function(env = parent.frame()) {
-  withr::local_envvar(OPENALEX_ECO_CONFIG_DIR = withr::local_tempdir(.local_envir = env), .local_envir = env)
+  withr::local_envvar(
+    OPENALEX_ECO_CONFIG_DIR = withr::local_tempdir(.local_envir = env),
+    .local_envir = env
+  )
   old_spec <- .eco$spec
   old_values <- .eco$values
-  withr::defer({
-    .eco$spec <- old_spec
-    .eco$values <- old_values
-  }, envir = env)
-  eco_register("tpkg",
+  withr::defer(
+    {
+      .eco$spec <- old_spec
+      .eco$values <- old_values
+    },
+    envir = env
+  )
+  eco_register(
+    "tpkg",
     verbose = eco_setting(TRUE, eco_is_flag, "Messages"),
     workers = eco_setting(2L, eco_is_count, "Workers"),
     api_key = eco_setting("API_tpkg", eco_is_string, "Keyring entry")
@@ -46,9 +53,15 @@ test_that("changes are autosaved and reloaded on registration", {
 
 test_that("invalid saved values are dropped with a warning", {
   local_settings()
-  write_json_atomic(list(tpkg = list(workers = -1, gone = 1)), eco_config_file())
+  write_json_atomic(
+    list(tpkg = list(workers = -1, gone = 1)),
+    eco_config_file()
+  )
   expect_warning(
-    expect_warning(eco_register("tpkg", workers = eco_setting(2L, eco_is_count)), "workers"),
+    expect_warning(
+      eco_register("tpkg", workers = eco_setting(2L, eco_is_count)),
+      "workers"
+    ),
     "gone"
   )
   expect_identical(eco_get("tpkg", "workers"), 2L)
@@ -77,7 +90,11 @@ test_that("environment variables are used after set values and are converted", {
 test_that("api_key holds the keyring entry name; eco_key() reads the key", {
   skip_if_not_installed("keyring")
   local_settings()
-  withr::local_envvar(R_KEYRING_BACKEND = "env", API_tpkg = "k1", API_other = "k2")
+  withr::local_envvar(
+    R_KEYRING_BACKEND = "env",
+    API_tpkg = "k1",
+    API_other = "k2"
+  )
   expect_identical(eco_get("tpkg", "api_key"), "API_tpkg")
   expect_identical(eco_key("tpkg"), "k1")
   eco_set("tpkg", api_key = "API_other")
@@ -95,7 +112,10 @@ test_that("eco_check_key passes keys, refuses missing ones when required", {
   expect_null(eco_check_key("", "tpkg", required = FALSE))
   expect_error(eco_check_key(NULL, "tpkg"), "key_set\\(\"API_tpkg\"\\)")
   expect_error(eco_check_key(NA_character_, "tpkg"), "No API key")
-  expect_error(eco_check_key(c("a", "b"), "tpkg", required = FALSE), "single string")
+  expect_error(
+    eco_check_key(c("a", "b"), "tpkg", required = FALSE),
+    "single string"
+  )
 })
 
 test_that("eco_list shows values and sources", {

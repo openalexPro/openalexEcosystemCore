@@ -37,11 +37,22 @@ eco_real_path <- function(p) {
 #' eco_check_name("a b", strict = FALSE)
 #' @export
 eco_check_name <- function(name, strict = TRUE) {
-  ok <- is.character(name) && length(name) == 1L && !is.na(name) && !invalid_folder_name(name)
+  ok <- is.character(name) &&
+    length(name) == 1L &&
+    !is.na(name) &&
+    !invalid_folder_name(name)
   if (strict && !(ok && grepl("^[A-Za-z0-9][A-Za-z0-9_.-]*$", name))) {
-    stop("`name` must be one word of letters, digits, `_`, `.` or `-` (L3).", call. = FALSE)
+    stop(
+      "`name` must be one word of letters, digits, `_`, `.` or `-` (L3).",
+      call. = FALSE
+    )
   }
-  if (!ok) stop("`name` must be a valid folder name on all platforms (L3).", call. = FALSE)
+  if (!ok) {
+    stop(
+      "`name` must be a valid folder name on all platforms (L3).",
+      call. = FALSE
+    )
+  }
   invisible(name)
 }
 
@@ -65,31 +76,55 @@ eco_check_name <- function(name, strict = TRUE) {
 #'   `"run zenodo_fetch() first."`.
 #' @return The path `output/corpus`, invisibly.
 #' @export
-eco_copy_partitions <- function(project_folder, output, name = NULL, parts = c("corpus", "links"),
-                                skip_missing = FALSE, marker = NULL, hint = NULL) {
-  if (startsWith(paste0(eco_real_path(output), "/"), paste0(eco_real_path(project_folder), "/"))) {
+eco_copy_partitions <- function(
+  project_folder,
+  output,
+  name = NULL,
+  parts = c("corpus", "links"),
+  skip_missing = FALSE,
+  marker = NULL,
+  hint = NULL
+) {
+  if (
+    startsWith(
+      paste0(eco_real_path(output), "/"),
+      paste0(eco_real_path(project_folder), "/")
+    )
+  ) {
     stop("`output` must not be inside `project_folder`.", call. = FALSE)
   }
   built <- sub("^query=", "", partitions(file.path(project_folder, "corpus")))
   name <- name %||% built
-  if (length(miss <- setdiff(name, built))) {
-    stop("Not built: ", toString(miss), if (!is.null(hint)) paste0("; ", hint), call. = FALSE)
+  miss <- setdiff(name, built)
+  if (length(miss)) {
+    stop(
+      "Not built: ",
+      toString(miss),
+      if (!is.null(hint)) paste0("; ", hint),
+      call. = FALSE
+    )
   }
   for (part in parts) {
     for (n in name) {
       from <- file.path(project_folder, part, paste0("query=", n))
       if (!dir.exists(from)) {
-        if (skip_missing) next
+        if (skip_missing) {
+          next
+        }
         stop("Missing: ", from, call. = FALSE)
       }
       to <- file.path(output, part)
       dir.create(to, recursive = TRUE, showWarnings = FALSE)
       unlink(file.path(to, basename(from)), recursive = TRUE)
-      if (!all(file.copy(from, to, recursive = TRUE))) stop("Could not copy ", from, call. = FALSE)
+      if (!all(file.copy(from, to, recursive = TRUE))) {
+        stop("Could not copy ", from, call. = FALSE)
+      }
     }
   }
   corpus <- file.path(output, "corpus")
-  if (!is.null(marker) && dir.exists(corpus)) marker(corpus)
+  if (!is.null(marker) && dir.exists(corpus)) {
+    marker(corpus)
+  }
   invisible(corpus)
 }
 
@@ -103,10 +138,17 @@ eco_copy_partitions <- function(project_folder, output, name = NULL, parts = c("
 #' @return `dest`, invisibly.
 #' @export
 eco_replace_file <- function(tmp, dest) {
-  if (dir.exists(dest)) unlink(dest, recursive = TRUE)
+  if (dir.exists(dest)) {
+    unlink(dest, recursive = TRUE)
+  }
   if (!suppressWarnings(file.rename(tmp, dest))) {
     unlink(tmp, recursive = TRUE)
-    stop("Could not replace ", dest, " (is it open in another program?)", call. = FALSE)
+    stop(
+      "Could not replace ",
+      dest,
+      " (is it open in another program?)",
+      call. = FALSE
+    )
   }
   invisible(dest)
 }
@@ -133,10 +175,21 @@ eco_replace_file <- function(tmp, dest) {
 #' @export
 eco_write_query_json <- function(rec, dir, html = NULL, package = NULL) {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  if (!is.null(package)) rec$writer <- paste(package, utils::packageVersion(package))
+  if (!is.null(package)) {
+    rec$writer <- paste(package, utils::packageVersion(package))
+  }
   f <- file.path(dir, "_query.json")
-  jsonlite::write_json(rec, f, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
-  if (!is.null(html)) writeLines(html, file.path(dir, "_query.html"), useBytes = FALSE)
+  jsonlite::write_json(
+    rec,
+    f,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null",
+    digits = NA
+  )
+  if (!is.null(html)) {
+    writeLines(html, file.path(dir, "_query.html"), useBytes = FALSE)
+  }
   invisible(f)
 }
 
@@ -178,6 +231,12 @@ eco_parquet_files <- function(dir) {
 #' standard_link_columns()
 #' @export
 standard_link_columns <- function() {
-  c(origin = "VARCHAR", target = "VARCHAR", link_type = "VARCHAR", relation = "VARCHAR",
-    origin_in_corpus = "BOOLEAN", target_in_corpus = "BOOLEAN")
+  c(
+    origin = "VARCHAR",
+    target = "VARCHAR",
+    link_type = "VARCHAR",
+    relation = "VARCHAR",
+    origin_in_corpus = "BOOLEAN",
+    target_in_corpus = "BOOLEAN"
+  )
 }

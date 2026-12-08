@@ -19,26 +19,58 @@
 #'   settings.
 #' @return The path of the file, invisibly.
 #' @export
-write_dataset_json <- function(dir, package, version, prefix, id_format = NULL,
-                               type = c("works", "annotation"), partition_keys = "query",
-                               derived_from = NULL, method = NULL) {
+write_dataset_json <- function(
+  dir,
+  package,
+  version,
+  prefix,
+  id_format = NULL,
+  type = c("works", "annotation"),
+  partition_keys = "query",
+  derived_from = NULL,
+  method = NULL
+) {
   type <- match.arg(type)
-  if (type == "works" && is.null(id_format)) stop("`id_format` is required for a corpus (I3).", call. = FALSE)
-  if (prefix %in% standard_schemes()) stop("`", prefix, "` is a scheme name (I7).", call. = FALSE)
+  if (type == "works" && is.null(id_format)) {
+    stop("`id_format` is required for a corpus (I3).", call. = FALSE)
+  }
+  if (prefix %in% standard_schemes()) {
+    stop("`", prefix, "` is a scheme name (I7).", call. = FALSE)
+  }
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  if (is.character(derived_from)) derived_from <- as.list(derived_from)
+  if (is.character(derived_from)) {
+    derived_from <- as.list(derived_from)
+  }
   df <- lapply(derived_from, function(p) {
-    if (is.list(p)) return(p[intersect(c("source", "release"), names(p))])
+    if (is.list(p)) {
+      return(p[intersect(c("source", "release"), names(p))])
+    }
     list(path = rel_path(p, dir), content = content_fingerprint(p))
   })
-  ds <- list(standard = standard_version(), type = type,
-             writer = list(package = package, version = as.character(version), prefix = prefix),
-             partition_keys = as.list(partition_keys), id_format = id_format,
-             content = content_fingerprint(dir),
-             derived_from = if (length(df)) df, method = method)
+  ds <- list(
+    standard = standard_version(),
+    type = type,
+    writer = list(
+      package = package,
+      version = as.character(version),
+      prefix = prefix
+    ),
+    partition_keys = as.list(partition_keys),
+    id_format = id_format,
+    content = content_fingerprint(dir),
+    derived_from = if (length(df)) df,
+    method = method
+  )
   ds <- ds[!vapply(ds, is.null, TRUE)]
   f <- file.path(dir, "_dataset.json")
-  jsonlite::write_json(ds, f, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
+  jsonlite::write_json(
+    ds,
+    f,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null",
+    digits = NA
+  )
   invisible(f)
 }
 
@@ -47,7 +79,9 @@ rel_path <- function(to, from_dir) {
   a <- strsplit(normalizePath(to, "/", mustWork = TRUE), "/")[[1]]
   b <- strsplit(normalizePath(from_dir, "/", mustWork = TRUE), "/")[[1]]
   n <- 0L
-  while (n < min(length(a), length(b)) && a[n + 1L] == b[n + 1L]) n <- n + 1L
+  while (n < min(length(a), length(b)) && a[n + 1L] == b[n + 1L]) {
+    n <- n + 1L
+  }
   r <- paste(c(rep("..", length(b) - n), a[seq_along(a) > n]), collapse = "/")
   if (nzchar(r)) r else "."
 }
@@ -75,27 +109,54 @@ write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
   std <- standard_link_columns()
   links <- as.data.frame(links, stringsAsFactors = FALSE)
   for (c in c("origin", "target", "link_type", "relation")) {
-    if (!c %in% names(links)) stop("`links` needs a `", c, "` column (K1).", call. = FALSE)
+    if (!c %in% names(links)) {
+      stop("`links` needs a `", c, "` column (K1).", call. = FALSE)
+    }
     links[[c]] <- as.character(links[[c]])
   }
   for (c in c("origin", "target")) {
     ic <- paste0(c, "_in_corpus")
     if (!ic %in% names(links)) {
-      if (is.null(corpus_ids)) stop("Give `", ic, "` or `corpus_ids` (K1).", call. = FALSE)
+      if (is.null(corpus_ids)) {
+        stop("Give `", ic, "` or `corpus_ids` (K1).", call. = FALSE)
+      }
       links[[ic]] <- links[[c]] %in% corpus_ids
     }
     links[[ic]] <- as.logical(links[[ic]])
   }
   bad_lt <- setdiff(links$link_type[!is.na(links$link_type)], link_types())
-  if (length(bad_lt)) stop("`link_type` must be an OpenAlex link type or NA (K1): ", show(bad_lt), call. = FALSE)
+  if (length(bad_lt)) {
+    stop(
+      "`link_type` must be an OpenAlex link type or NA (K1): ",
+      show(bad_lt),
+      call. = FALSE
+    )
+  }
   extra <- setdiff(names(links), names(std))
   bad_extra <- extra[!has_prefix(extra, prefix)]
-  if (length(bad_extra)) stop("Extra columns need the writer prefix (S5): ", show(bad_extra), call. = FALSE)
-  rx <- paste0("^(https://doi\\.org/.+|https?://.+|W[0-9]+|(", paste(link_schemes(), collapse = "|"), "):.+)$")
-  ends <- c(links$origin[!links$origin_in_corpus], links$target[!links$target_in_corpus])
+  if (length(bad_extra)) {
+    stop(
+      "Extra columns need the writer prefix (S5): ",
+      show(bad_extra),
+      call. = FALSE
+    )
+  }
+  rx <- paste0(
+    "^(https://doi\\.org/.+|https?://.+|W[0-9]+|(",
+    paste(link_schemes(), collapse = "|"),
+    "):.+)$"
+  )
+  ends <- c(
+    links$origin[!links$origin_in_corpus],
+    links$target[!links$target_in_corpus]
+  )
   bad <- ends[!grepl(rx, ends)]
   if (length(bad)) {
-    stop("Link ends outside the corpus must be a DOI URL, a URL, a bare OpenAlex `W<n>` or `<scheme>:<id>` (K4): ", show(bad), call. = FALSE)
+    stop(
+      "Link ends outside the corpus must be a DOI URL, a URL, a bare OpenAlex `W<n>` or `<scheme>:<id>` (K4): ",
+      show(bad),
+      call. = FALSE
+    )
   }
   part <- file.path(dir, paste0("query=", name))
   dir.create(part, recursive = TRUE, showWarnings = FALSE)
@@ -103,9 +164,18 @@ write_links <- function(links, dir, name, corpus_ids = NULL, prefix = NULL) {
   con <- duck()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   duckdb::duckdb_register(con, "l", links[, c(names(std), extra), drop = FALSE])
-  DBI::dbExecute(con, paste0(
-    "COPY (SELECT ", paste0(names(std), "::", std, " AS ", names(std), collapse = ", "),
-    if (length(extra)) paste0(", ", paste(DBI::dbQuoteIdentifier(con, extra), collapse = ", ")),
-    " FROM l) TO ", eco_sql_str(f), " (FORMAT parquet, COMPRESSION zstd)"))
+  DBI::dbExecute(
+    con,
+    paste0(
+      "COPY (SELECT ",
+      paste0(names(std), "::", std, " AS ", names(std), collapse = ", "),
+      if (length(extra)) {
+        paste0(", ", paste(DBI::dbQuoteIdentifier(con, extra), collapse = ", "))
+      },
+      " FROM l) TO ",
+      eco_sql_str(f),
+      " (FORMAT parquet, COMPRESSION zstd)"
+    )
+  )
   invisible(f)
 }

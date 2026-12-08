@@ -18,12 +18,17 @@
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' @export
 eco_duckdb <- function(dbdir = ":memory:", read_only = FALSE) {
-  user_chose <- !is.null(getOption("duckdb.home")) || nzchar(Sys.getenv("DUCKDB_R_HOME"))
+  user_chose <- !is.null(getOption("duckdb.home")) ||
+    nzchar(Sys.getenv("DUCKDB_R_HOME"))
   if (user_chose || !"shared_home" %in% names(formals(duckdb::duckdb))) {
     return(duckdb::duckdb(dbdir = dbdir, read_only = read_only))
   }
   tryCatch(
-    duckdb::duckdb(dbdir = dbdir, read_only = read_only, shared_home = dir.exists("~/.duckdb")),
+    duckdb::duckdb(
+      dbdir = dbdir,
+      read_only = read_only,
+      shared_home = dir.exists("~/.duckdb")
+    ),
     error = function(e) duckdb::duckdb(dbdir = dbdir, read_only = read_only)
   )
 }
@@ -54,27 +59,55 @@ eco_duckdb <- function(dbdir = ":memory:", read_only = FALSE) {
 #' DBI::dbGetQuery(con, "SELECT current_setting('threads') AS t")
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' @export
-eco_con <- function(memory_limit = NULL, temp_dir = NULL, threads = NULL, preserve_order = FALSE, ...,
-                    extensions = character(), dbdir = ":memory:", read_only = FALSE) {
+eco_con <- function(
+  memory_limit = NULL,
+  temp_dir = NULL,
+  threads = NULL,
+  preserve_order = FALSE,
+  ...,
+  extensions = character(),
+  dbdir = ":memory:",
+  read_only = FALSE
+) {
   more <- list(...)
-  if (length(more) && (is.null(names(more)) || any(!nzchar(names(more))))) {
+  if (length(more) && (is.null(names(more)) || !all(nzchar(names(more))))) {
     stop("Settings in `...` must be named.", call. = FALSE)
   }
   con <- DBI::dbConnect(eco_duckdb(dbdir, read_only))
   set <- function(k, v) DBI::dbExecute(con, paste0("SET ", k, " = ", v))
-  set("preserve_insertion_order", if (isTRUE(preserve_order)) "true" else "false")
-  if (!is.null(memory_limit)) set("memory_limit", eco_sql_str(memory_limit))
-  if (!is.null(threads)) set("threads", as.integer(threads))
+  set(
+    "preserve_insertion_order",
+    if (isTRUE(preserve_order)) "true" else "false"
+  )
+  if (!is.null(memory_limit)) {
+    set("memory_limit", eco_sql_str(memory_limit))
+  }
+  if (!is.null(threads)) {
+    set("threads", as.integer(threads))
+  }
   if (!is.null(temp_dir)) {
     dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE)
     set("temp_directory", eco_sql_str(temp_dir))
   }
   for (k in names(more)) {
     v <- more[[k]]
-    if (is.null(v)) next
-    set(k, if (is.character(v)) eco_sql_str(v) else if (is.logical(v)) tolower(v) else v)
+    if (is.null(v)) {
+      next
+    }
+    set(
+      k,
+      if (is.character(v)) {
+        eco_sql_str(v)
+      } else if (is.logical(v)) {
+        tolower(v)
+      } else {
+        v
+      }
+    )
   }
-  for (e in extensions) DBI::dbExecute(con, paste0("INSTALL ", e, "; LOAD ", e, ";"))
+  for (e in extensions) {
+    DBI::dbExecute(con, paste0("INSTALL ", e, "; LOAD ", e, ";"))
+  }
   con
 }
 
@@ -94,11 +127,28 @@ eco_con <- function(memory_limit = NULL, temp_dir = NULL, threads = NULL, preser
 #' @export
 eco_parse_bytes <- function(x) {
   x <- trimws(as.character(x))
-  vapply(regmatches(x, regexec("^([0-9.]+)\\s*([KMGTP]?)i?B?$", x, ignore.case = TRUE)), function(m) {
-    if (length(m) != 3L) return(NA_real_)
-    mult <- switch(toupper(m[[3L]]), K = 1024, M = 1024^2, G = 1024^3, T = 1024^4, P = 1024^5, 1)
-    as.numeric(m[[2L]]) * mult
-  }, 0)
+  vapply(
+    regmatches(
+      x,
+      regexec("^([0-9.]+)\\s*([KMGTP]?)i?B?$", x, ignore.case = TRUE)
+    ),
+    function(m) {
+      if (length(m) != 3L) {
+        return(NA_real_)
+      }
+      mult <- switch(
+        toupper(m[[3L]]),
+        K = 1024,
+        M = 1024^2,
+        G = 1024^3,
+        T = 1024^4,
+        P = 1024^5,
+        1
+      )
+      as.numeric(m[[2L]]) * mult
+    },
+    0
+  )
 }
 
 #' @rdname eco_parse_bytes
@@ -106,14 +156,24 @@ eco_parse_bytes <- function(x) {
 eco_total_ram_bytes <- local({
   cached <- NULL
   function() {
-    if (!is.null(cached)) return(cached)
-    out <- tryCatch({
-      con <- DBI::dbConnect(eco_duckdb())
-      on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-      v <- DBI::dbGetQuery(con, "SELECT current_setting('memory_limit') AS v")$v[[1L]]
-      eco_parse_bytes(v) / 0.8
-    }, error = function(e) NA_real_)
-    if (!is.na(out)) cached <<- out
+    if (!is.null(cached)) {
+      return(cached)
+    }
+    out <- tryCatch(
+      {
+        con <- DBI::dbConnect(eco_duckdb())
+        on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+        v <- DBI::dbGetQuery(
+          con,
+          "SELECT current_setting('memory_limit') AS v"
+        )$v[[1L]]
+        eco_parse_bytes(v) / 0.8
+      },
+      error = function(e) NA_real_
+    )
+    if (!is.na(out)) {
+      cached <<- out
+    }
     out
   }
 })
@@ -135,7 +195,9 @@ eco_total_ram_bytes <- local({
 #' @export
 eco_sql_str <- function(x) {
   x <- as.character(x)
-  if (!length(x)) return(character())
+  if (!length(x)) {
+    return(character())
+  }
   out <- paste0("'", gsub("'", "''", x, fixed = TRUE), "'")
   out[is.na(x)] <- "NULL"
   out
@@ -145,6 +207,8 @@ eco_sql_str <- function(x) {
 #' @export
 eco_sql_list <- function(x, paths = FALSE) {
   x <- as.character(x)
-  if (paths) x <- gsub("\\", "/", x, fixed = TRUE)
+  if (paths) {
+    x <- gsub("\\", "/", x, fixed = TRUE)
+  }
   paste0("[", paste(eco_sql_str(x), collapse = ", "), "]")
 }
