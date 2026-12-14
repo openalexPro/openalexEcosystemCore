@@ -155,7 +155,7 @@ compliance_index <- function(
     "",
     paste0(
       "Packages checked against [STANDARD.md](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md) ",
-      "by [openalexEcosystemCore](https://github.com/openalexPro/openalexPro_Ecosystem/tree/main/pkg/openalexEcosystemCore). ",
+      "by [openalexEcosystemCore](https://github.com/openalexPro/openalexEcosystemCore). ",
       "Re-checked daily at 00:00 UTC when a branch, the standard or the checker changed."
     ),
     "",

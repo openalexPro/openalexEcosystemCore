@@ -11,8 +11,8 @@ Description: Shared base package of the openalexPro ecosystem, imported by
     the standard requires. Used in package tests and by the ecosystem's
     compliance workflow. Formerly 'openalexStandard'.
 License: MIT + file LICENSE
-URL: https://github.com/openalexPro/openalexPro_Ecosystem
-BugReports: https://github.com/openalexPro/openalexPro_Ecosystem/issues
+URL: https://github.com/openalexPro/openalexEcosystemCore, https://openalexpro.r-universe.dev/openalexEcosystemCore
+BugReports: https://github.com/openalexPro/openalexEcosystemCore/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.5)

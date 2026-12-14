@@ -1,5 +1,6 @@
 # openalexEcosystemCore (development)
 
+* Moved to its own repository, <https://github.com/openalexPro/openalexEcosystemCore> (was `pkg/` of openalexPro_Ecosystem). Install from GitHub with `pak::pak("openalexPro/openalexEcosystemCore")`; `use_compliance()` writes that `Remotes:` entry.
 * Agent skills (#7): `skill_list()` and `skill_install()` list and install package skills (`inst/skills/`) and the ecosystem skills of the root repository (`skills/`, downloaded from `main` or `rev`) for Claude, Codex, Gemini, `.agents` or as zip; `check_skills()` and `expect_valid_skills()` check them; `check_package()` checks STANDARD P11. Ships its own skill `openalex-ecosystemcore`.
   The setting `skills_source` installs the ecosystem skills from a local folder; their version is the folder's last commit (`-dirty` with uncommitted changes), so `skill_list()` shows `"outdated"` after the skills change.
 * Tests no longer see the user's saved settings.
