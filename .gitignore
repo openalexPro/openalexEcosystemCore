@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+*.Rproj
+*.tar.gz
+tests/testthat/Rplots.pdf
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
