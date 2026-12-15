@@ -192,7 +192,7 @@ test_that("the package's own skills are valid", {
     ))),
     0
   )
-  root <- normalizePath(test_path("../../../../skills"), mustWork = FALSE)
+  root <- normalizePath(test_path("../../../skills"), mustWork = FALSE)
   skip_if_not(dir.exists(root), "not run inside openalexPro_Ecosystem")
   assign("root", list(dir = root, commit = "local"), envir = .skills_cache)
   withr::defer(rm("root", envir = .skills_cache))
@@ -200,11 +200,11 @@ test_that("the package's own skills are valid", {
 })
 
 test_that("the root repository's skills are valid", {
-  root <- normalizePath(test_path("../../../../skills"), mustWork = FALSE)
+  root <- normalizePath(test_path("../../../skills"), mustWork = FALSE)
   skip_if_not(dir.exists(root), "not run inside openalexPro_Ecosystem")
   # root skills may name the base skill of each ecosystem package (P11)
   tsv <- utils::read.delim(
-    test_path("../../../../repos.tsv"),
+    test_path("../../../repos.tsv"),
     comment.char = "#",
     header = FALSE
   )

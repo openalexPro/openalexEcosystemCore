@@ -70,7 +70,7 @@ use_compliance <- function(path = ".", prefix = NULL, kind = NULL) {
       # openalexAPI is on GitHub only, openalexEcosystemCore also on the openalexpro
       # r-universe; both go to Remotes (named, so pak matches them).
       remotes <- c(
-        openalexEcosystemCore = "openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore",
+        openalexEcosystemCore = "openalexPro/openalexEcosystemCore",
         openalexAPI = "openalexPro/openalexAPI"
       )
       dsc <- desc::desc(file = file.path(path, "DESCRIPTION"))

@@ -1,6 +1,6 @@
 # The rule data must match STANDARD.md (only when run inside the ecosystem repo).
 std <- function() {
-  f <- normalizePath(test_path("../../../../STANDARD.md"), mustWork = FALSE)
+  f <- normalizePath(test_path("../../../STANDARD.md"), mustWork = FALSE)
   if (!file.exists(f)) {
     skip("STANDARD.md not found (not run inside openalexPro_Ecosystem)")
   }

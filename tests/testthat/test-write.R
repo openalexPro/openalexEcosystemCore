@@ -111,7 +111,7 @@ test_that("use_compliance() scaffolds without overwriting", {
     expect_setequal(
       dsc$get_remotes(),
       c(
-        "openalexEcosystemCore=openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore",
+        "openalexEcosystemCore=openalexPro/openalexEcosystemCore",
         "openalexAPI=openalexPro/openalexAPI"
       )
     )
