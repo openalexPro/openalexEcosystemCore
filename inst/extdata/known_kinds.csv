@@ -1,3 +1,4 @@
 package,kinds
 openalexAPI,consumer
 openalexConvert,consumer
+openalexQueryOpt,consumer
