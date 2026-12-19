@@ -17,5 +17,9 @@ the classes with CSS, e.g. \verb{.oql-operator \{font-weight: bold; color: #C55A
 (the colours of \code{\link[=eco_oql_docx_styles]{eco_oql_docx_styles()}}).
 }
 \examples{
-eco_oql_format("get works where type is (article or review)", eco_oql_render_html())
+eco_oql_format(
+  "get works where type is (article or review)",
+  eco_oql_render_html(),
+  config = NULL
+)
 }

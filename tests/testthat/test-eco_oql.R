@@ -1,3 +1,6 @@
+# the built-in settings only: nothing is read or written
+fmt <- function(...) eco_oql_format(..., config = NULL)
+
 q_flat <- c(
   "get works from 2019-2027",
   'where title-abstract-keywords has (value* or (behaviour OR behavior) OR "a or b")',
@@ -28,7 +31,7 @@ same_chars <- function(a, b) {
 }
 
 test_that("eco_oql_format() lays out the flat form", {
-  out <- eco_oql_format(q_flat)
+  out <- fmt(q_flat)
   expect_identical(
     out,
     c(
@@ -44,7 +47,7 @@ test_that("eco_oql_format() lays out the flat form", {
   same_chars(out, q_flat)
   # one string with line breaks, notes and empty lines
   expect_identical(
-    eco_oql_format(paste(
+    fmt(paste(
       c("# note", q_flat[1], "", q_flat[-1]),
       collapse = "\n"
     )),
@@ -53,7 +56,7 @@ test_that("eco_oql_format() lays out the flat form", {
 })
 
 test_that("eco_oql_format() reads OQL as OpenAlex returns it", {
-  out <- eco_oql_format(q_oa)
+  out <- fmt(q_oa)
   expect_identical(
     out,
     c(
@@ -65,13 +68,13 @@ test_that("eco_oql_format() reads OQL as OpenAlex returns it", {
   )
   same_chars(out, q_oa)
   expect_identical(
-    eco_oql_format("works where title has (coral)"),
+    fmt("works where title has (coral)"),
     c("works", "where title has (coral)")
   )
 })
 
 test_that("multi-line lists are joined; long is-lists are broken", {
-  out <- eco_oql_format(q_doi)
+  out <- fmt(q_doi)
   expect_identical(
     out,
     c(
@@ -85,7 +88,7 @@ test_that("multi-line lists are joined; long is-lists are broken", {
   )
   same_chars(out, q_doi)
   expect_identical(
-    eco_oql_format(q_doi, width = 1000)[2],
+    fmt(q_doi, width = 1000)[2],
     paste0(
       'where DOI is ("https://doi.org/10.1016/1043-4542(95)90148-5"',
       " OR https://doi.org/10.1017/cbo9780511494659.021",
@@ -96,15 +99,15 @@ test_that("multi-line lists are joined; long is-lists are broken", {
 
 test_that("other lines are kept and do not fail", {
   expect_identical(
-    eco_oql_format("title has not (x or y)\nfoo or bar"),
+    fmt("title has not (x or y)\nfoo or bar"),
     c("title has not (", "      x", "  OR  y", ")", "foo OR bar")
   )
-  expect_identical(eco_oql_format(character()), character())
-  expect_identical(eco_oql_format("# only a note"), character())
+  expect_identical(fmt(character()), character())
+  expect_identical(fmt("# only a note"), character())
 })
 
 test_that("the HTML renderer escapes and marks the roles", {
-  out <- eco_oql_format(q_flat, eco_oql_render_html())
+  out <- fmt(q_flat, eco_oql_render_html())
   expect_identical(out[1], '<pre class="oql">')
   expect_identical(out[length(out)], "</pre>")
   expect_match(
@@ -118,12 +121,12 @@ test_that("the HTML renderer escapes and marks the roles", {
   )
   expect_true(any(grepl("&quot;a or b&quot;", out, fixed = TRUE)))
   expect_match(
-    eco_oql_format("get works where title has (a<b)", eco_oql_render_html())[3],
+    fmt("get works where title has (a<b)", eco_oql_render_html())[3],
     "a&lt;b",
     fixed = TRUE
   )
   expect_match(
-    eco_oql_format(
+    fmt(
       "get works where title has stemmed (a)",
       eco_oql_render_html()
     )[3],
@@ -132,7 +135,7 @@ test_that("the HTML renderer escapes and marks the roles", {
 })
 
 test_that("the pandoc renderer escapes Markdown and indents with U+00A0", {
-  out <- eco_oql_format(
+  out <- fmt(
     "get works where title has (MPA* or [x](1))",
     eco_oql_render_pandoc()
   )
@@ -145,7 +148,7 @@ test_that("the pandoc renderer escapes Markdown and indents with U+00A0", {
 })
 
 test_that("eco_oql_docx_styles() holds the paragraph and character styles", {
-  x <- eco_oql_docx_styles(size_pt = 10)
+  x <- eco_oql_docx_styles(size_pt = 10, config = NULL)
   expect_match(x, 'w:styleId="OQL"', fixed = TRUE)
   expect_match(x, '<w:sz w:val="20"/>', fixed = TRUE)
   for (r in c("keyword", "operator", "field", "verb", "modifier")) {
@@ -170,8 +173,89 @@ test_that("formatted OQL translates to the same OQO (live, free /query)", {
   }
   for (q in list(q_flat, q_oa, q_doi)) {
     a <- tr(q)
-    b <- tr(eco_oql_format(q))
+    b <- tr(fmt(q))
     expect_true(isTRUE(a$validation$valid))
     expect_identical(b$oqo, a$oqo)
   }
+})
+
+test_that("a missing settings file is written with the defaults", {
+  withr::local_dir(withr::local_tempdir())
+  expect_message(
+    out <- eco_oql_format(q_flat, indent_first = 3),
+    "Wrote the default OQL format settings"
+  )
+  expect_identical(out[3], "   value*")
+  cfg <- jsonlite::read_json("oql_format.json", simplifyVector = TRUE)
+  expect_identical(cfg$indent_first, 6L)
+  expect_identical(cfg$word$font, "Courier New")
+  expect_setequal(names(cfg), names(eco_oql_config(NULL)))
+  # second call: no message, file unchanged
+  before <- readLines("oql_format.json")
+  expect_no_message(eco_oql_format(q_flat))
+  expect_identical(readLines("oql_format.json"), before)
+})
+
+test_that("arguments win over the file, the file over the defaults", {
+  withr::local_dir(withr::local_tempdir())
+  writeLines(
+    '{"indent_first": 4, "indent_or": 1, "word": {"colours": {"verb": "FF0000"}}}',
+    "oql_format.json"
+  )
+  out <- eco_oql_format(q_flat)
+  expect_identical(out[3:4], c("    value*", " OR (behaviour OR behavior)"))
+  out <- eco_oql_format(q_flat, indent_first = 2)
+  expect_identical(out[3], "  value*")
+  expect_identical(
+    eco_oql_format(q_flat, break_is_lists = "always")[7:9],
+    c("AND type is (", "    article", " OR review")
+  )
+  x <- eco_oql_docx_styles()
+  expect_match(
+    x,
+    'OQLverb"><w:name w:val="OQL verb"/><w:rPr><w:b/><w:color w:val="FF0000"/>',
+    fixed = TRUE
+  )
+  expect_match(x, 'w:val="1F4E79"', fixed = TRUE) # default keyword colour kept
+  expect_match(
+    eco_oql_docx_styles(colours = c(verb = "00FF00")),
+    'w:val="00FF00"',
+    fixed = TRUE
+  )
+  cfg <- eco_oql_config(width = 100)
+  expect_identical(cfg$width, 100)
+  expect_identical(cfg$indent_or, 1L)
+})
+
+test_that("unknown settings warn, invalid ones stop", {
+  withr::local_dir(withr::local_tempdir())
+  writeLines(
+    '{"width": 60, "colour": 1, "word": {"size": 3}}',
+    "oql_format.json"
+  )
+  expect_warning(
+    expect_warning(cfg <- eco_oql_config(), "`colour`"),
+    "`word.size`"
+  )
+  expect_identical(cfg$width, 60L)
+  expect_error(eco_oql_config(NULL, width = -1), "`width`.*whole number")
+  expect_error(eco_oql_config(NULL, break_is_lists = "x"), "break_is_lists")
+  expect_error(
+    eco_oql_config(NULL, word = list(shading = "#FFFFFF")),
+    "word.shading"
+  )
+  expect_error(
+    eco_oql_config(NULL, word = list(colours = list(field = "red"))),
+    "word.colours.field"
+  )
+  writeLines('{"width": ', "oql_format.json")
+  expect_error(eco_oql_config(), "Could not read the OQL format settings")
+  writeLines("[1, 2]", "oql_format.json")
+  expect_error(eco_oql_config(), "must be named")
+})
+
+test_that("config = NULL reads and writes nothing", {
+  withr::local_dir(withr::local_tempdir())
+  expect_no_message(fmt(q_flat))
+  expect_false(file.exists("oql_format.json"))
 })

@@ -36,7 +36,11 @@ converts the .docx. Text typed there gets curly quotes again: normalise them
 }
 \examples{
 cat(
-  eco_oql_format("get works where title has (MPA* or reserve)", eco_oql_render_pandoc()),
+  eco_oql_format(
+    "get works where title has (MPA* or reserve)",
+    eco_oql_render_pandoc(),
+    config = NULL
+  ),
   sep = "\n"
 )
 }

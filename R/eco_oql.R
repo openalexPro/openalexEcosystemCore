@@ -21,16 +21,23 @@
 #' 2. One condition per line, as in the input, starting with `where` or `AND`.
 #' 3. A `has (...)` or `has not (...)` list with two or more terms is broken up:
 #'    - the line ends with the opening bracket: `<joiner> <field> <verb> (`;
-#'    - the first term on the next line, indented by 6 spaces;
-#'    - every further term on its own line, indented by 2 spaces, then `OR`, then
-#'      2 spaces, so that the terms line up under the first one;
+#'    - the first term on the next line, indented by `indent_first` spaces
+#'      (default 6);
+#'    - every further term on its own line: `indent_or` spaces (default 2),
+#'      `OR`, `indent_or` spaces, so that the terms line up under the first one;
 #'    - the closing bracket `)` alone on the last line, not indented.
 #' 4. The list is split only at an `OR` outside quotes and inner brackets: an
 #'    inner group such as `(behaviour OR behavior)` stays on one line, as one
 #'    term, and an `OR` inside a quoted phrase (`"a or b"`) is part of the phrase.
 #' 5. An `is (...)` list (`type`, `domain`, `DOI`, ...) stays on one line unless
-#'    that line is longer than `width`; then it is broken up as in rule 3. A
-#'    `has (...)` list with one term stays on one line.
+#'    that line is longer than `width` (`break_is_lists = "width"`, the default;
+#'    `"always"` or `"never"` break it always or never); then it is broken up as
+#'    in rule 3. A `has (...)` list with one term stays on one line.
+#'
+#' **Settings.** `width`, `indent_first`, `indent_or` and `break_is_lists` come
+#' from the arguments, then the project's settings file `config`
+#' (`oql_format.json`), then the built-in defaults; see [eco_oql_config()]. If
+#' the file does not exist, it is written with the defaults.
 #'
 #' **Case.** `or` outside quotes and the `and` that joins conditions are written
 #' in capitals (`OR`, `AND`); OQL reads them alike, so this changes nothing.
@@ -60,6 +67,12 @@
 #'   [eco_oql_render_pandoc()] or [eco_oql_render_html()], or a list of the same
 #'   three functions.
 #' @param width Longest line, in characters, for an `is (...)` list on one line.
+#' @param indent_first Indentation of the first term of a broken-up list.
+#' @param indent_or Spaces before and after `OR` in a broken-up list.
+#' @param break_is_lists When to break up an `is (...)` list: `"width"`,
+#'   `"always"` or `"never"`.
+#' @param config The settings file (JSON); `NULL` for the built-in defaults
+#'   only. See [eco_oql_config()].
 #' @return A character vector, one element per output line, as wrapped by the
 #'   renderer.
 #' @seealso [eco_oql_docx_styles()] for the Word styles used by
@@ -70,7 +83,7 @@
 #'   'where title-abstract-keywords has (value* or (behaviour OR behavior) OR "a or b")',
 #'   "and type is (article or review)"
 #' )
-#' cat(eco_oql_format(q), sep = "\n")
+#' cat(eco_oql_format(q, config = NULL), sep = "\n")
 #' # get works from 2019-2027
 #' # where title-abstract-keywords has (
 #' #       value*
@@ -78,17 +91,33 @@
 #' #   OR  "a or b"
 #' # )
 #' # AND type is (article OR review)
-#' cat(eco_oql_format(q, eco_oql_render_html()), sep = "\n")
+#' cat(eco_oql_format(q, eco_oql_render_html(), config = NULL), sep = "\n")
 #'
 #' # as OpenAlex returns it
 #' cat(
 #'   eco_oql_format(
-#'     "get works where full text has (coral or reef)\n  and published in 2020"
+#'     "get works where full text has (coral or reef)\n  and published in 2020",
+#'     config = NULL
 #'   ),
 #'   sep = "\n"
 #' )
 #' @export
-eco_oql_format <- function(oql, render = eco_oql_render_text(), width = 80L) {
+eco_oql_format <- function(
+  oql,
+  render = eco_oql_render_text(),
+  width = NULL,
+  indent_first = NULL,
+  indent_or = NULL,
+  break_is_lists = NULL,
+  config = "oql_format.json"
+) {
+  cfg <- eco_oql_config(
+    config,
+    width = width,
+    indent_first = indent_first,
+    indent_or = indent_or,
+    break_is_lists = break_is_lists
+  )
   s <- render$style
   lines <- trimws(unlist(strsplit(oql, "\n", fixed = TRUE)))
   lines <- lines[nzchar(lines) & !startsWith(lines, "#")]
@@ -194,7 +223,13 @@ eco_oql_format <- function(oql, render = eco_oql_render_text(), width = 80L) {
     inner <- trimws(substr(value, 2, nchar(value) - 1))
     terms <- .oql_split(inner, "\\s+OR\\s+")
     one <- length(terms) < 2 ||
-      (tolower(verb) == "is" && nchar(l) <= width)
+      (tolower(verb) == "is" &&
+        switch(
+          cfg$break_is_lists,
+          always = FALSE,
+          never = TRUE,
+          width = nchar(l) <= cfg$width
+        ))
     if (one) {
       return(paste0(
         lead,
@@ -206,11 +241,11 @@ eco_oql_format <- function(oql, render = eco_oql_render_text(), width = 80L) {
     }
     c(
       paste(lead, s("(", "keyword")),
-      paste0(render$indent(6), term(terms[1])),
+      paste0(render$indent(cfg$indent_first), term(terms[1])),
       paste0(
-        render$indent(2),
+        render$indent(cfg$indent_or),
         s("OR", "operator"),
-        render$indent(2),
+        render$indent(cfg$indent_or),
         vapply(terms[-1], term, "", USE.NAMES = FALSE)
       ),
       s(")", "keyword")
@@ -285,7 +320,11 @@ eco_oql_format <- function(oql, render = eco_oql_render_text(), width = 80L) {
 #' indentation.
 #' @return A renderer (list of `style`, `indent`, `wrap`).
 #' @examples
-#' eco_oql_format("get works where type is (article or review)", eco_oql_render_text())
+#' eco_oql_format(
+#'   "get works where type is (article or review)",
+#'   eco_oql_render_text(),
+#'   config = NULL
+#' )
 #' @export
 eco_oql_render_text <- function() {
   list(
@@ -321,7 +360,11 @@ eco_oql_render_text <- function() {
 #' @return A renderer (list of `style`, `indent`, `wrap`).
 #' @examples
 #' cat(
-#'   eco_oql_format("get works where title has (MPA* or reserve)", eco_oql_render_pandoc()),
+#'   eco_oql_format(
+#'     "get works where title has (MPA* or reserve)",
+#'     eco_oql_render_pandoc(),
+#'     config = NULL
+#'   ),
 #'   sep = "\n"
 #' )
 #' @export
@@ -352,7 +395,11 @@ eco_oql_render_pandoc <- function() {
 #' (the colours of [eco_oql_docx_styles()]).
 #' @return A renderer (list of `style`, `indent`, `wrap`).
 #' @examples
-#' eco_oql_format("get works where type is (article or review)", eco_oql_render_html())
+#' eco_oql_format(
+#'   "get works where type is (article or review)",
+#'   eco_oql_render_html(),
+#'   config = NULL
+#' )
 #' @export
 eco_oql_render_html <- function() {
   list(
@@ -384,32 +431,42 @@ eco_oql_render_html <- function() {
 #' - Use fonts Google Docs has (Courier New, Arial) if the document goes there:
 #'   it replaces fonts it lacks (pandoc's default Aptos and Consolas) with
 #'   unrelated ones.
+#' - Each argument left `NULL` comes from the `word` settings of `config`, then
+#'   the built-in defaults (see [eco_oql_config()]): Courier New, 9 pt, shading
+#'   `F4F4F4`, colours `keyword = "1F4E79"`, `operator = "C55A11"`,
+#'   `field = "2E7D32"`, `verb = "7030A0"`, `modifier = "7F7F7F"`.
 #'
-#' @param colours Named hex colours (without `#`) for the roles `keyword`,
-#'   `operator`, `field`, `verb`, `modifier`.
+#' @param colours Named hex colours (without `#`) for some or all of the roles
+#'   `keyword`, `operator`, `field`, `verb`, `modifier`.
 #' @param font Font of the query (monospaced).
 #' @param size_pt Font size in points.
 #' @param shading Background colour of the block (hex, without `#`).
+#' @inheritParams eco_oql_format
 #' @return One string of XML.
 #' @examples
 #' # ref.docx unzipped into dir/: add the styles, then zip it again
 #' # st <- file.path(dir, "word", "styles.xml")
 #' # x <- paste(readLines(st, encoding = "UTF-8"), collapse = "\n")
 #' # writeLines(sub("</w:styles>", paste0(eco_oql_docx_styles(), "</w:styles>"), x, fixed = TRUE), st)
-#' substr(eco_oql_docx_styles(), 1, 80)
+#' substr(eco_oql_docx_styles(config = NULL), 1, 80)
 #' @export
 eco_oql_docx_styles <- function(
-  colours = c(
-    keyword = "1F4E79",
-    operator = "C55A11",
-    field = "2E7D32",
-    verb = "7030A0",
-    modifier = "7F7F7F"
-  ),
-  font = "Courier New",
-  size_pt = 9,
-  shading = "F4F4F4"
+  colours = NULL,
+  font = NULL,
+  size_pt = NULL,
+  shading = NULL,
+  config = "oql_format.json"
 ) {
+  w <- eco_oql_config(
+    config,
+    word = list(
+      colours = colours,
+      font = font,
+      size_pt = size_pt,
+      shading = shading
+    )
+  )$word
+  colours <- w$colours
   rpr <- c(
     keyword = "<w:b/>",
     operator = "<w:b/>",
@@ -434,14 +491,223 @@ eco_oql_docx_styles <- function(
     '<w:style w:type="paragraph" w:customStyle="1" w:styleId="OQL"><w:name w:val="OQL"/><w:basedOn w:val="Normal"/>',
     sprintf(
       '<w:pPr><w:shd w:val="clear" w:color="auto" w:fill="%s"/><w:spacing w:before="60" w:after="120"/></w:pPr>',
-      shading
+      w$shading
     ),
     sprintf(
       '<w:rPr><w:rFonts w:ascii="%s" w:hAnsi="%s"/><w:sz w:val="%d"/></w:rPr></w:style>',
-      font,
-      font,
-      as.integer(round(2 * size_pt))
+      w$font,
+      w$font,
+      as.integer(round(2 * w$size_pt))
     ),
     paste(chars, collapse = "")
   )
+}
+
+#' Settings of the OQL formatter
+#'
+#' The settings used by [eco_oql_format()] and [eco_oql_docx_styles()], from
+#' (first wins) the arguments, the JSON file `config`, and the built-in
+#' defaults.
+#'
+#' @details
+#' If `config` does not exist, it is written with all settings at their
+#' built-in defaults (not with the values in `...`), with a message, so that a
+#' project keeps its settings in one file. A file may hold only some settings;
+#' the others keep their defaults. Unknown settings give a warning and are
+#' ignored; invalid values are an error.
+#'
+#' | Setting | Default | Meaning |
+#' |---|---|---|
+#' | `width` | `80` | longest line for an `is (...)` list on one line |
+#' | `indent_first` | `6` | indentation of the first term of a broken-up list |
+#' | `indent_or` | `2` | spaces before and after `OR` in a broken-up list |
+#' | `break_is_lists` | `"width"` | break `is (...)` lists: `"width"` (when longer than `width`), `"always"`, `"never"` |
+#' | `word.font` | `"Courier New"` | font of the query in Word |
+#' | `word.size_pt` | `9` | font size in points |
+#' | `word.shading` | `"F4F4F4"` | background colour of the block (hex, no `#`) |
+#' | `word.colours` | see [eco_oql_docx_styles()] | colour per role: `keyword`, `operator`, `field`, `verb`, `modifier` |
+#'
+#' The terms of a broken-up list line up when
+#' `indent_first == 2 * indent_or + 2`.
+#'
+#' The file, with the defaults:
+#' ```
+#' {
+#'   "width": 80,
+#'   "indent_first": 6,
+#'   "indent_or": 2,
+#'   "break_is_lists": "width",
+#'   "word": {
+#'     "font": "Courier New",
+#'     "size_pt": 9,
+#'     "shading": "F4F4F4",
+#'     "colours": {"keyword": "1F4E79", "operator": "C55A11",
+#'       "field": "2E7D32", "verb": "7030A0", "modifier": "7F7F7F"}
+#'   }
+#' }
+#' ```
+#'
+#' @param config Path of the JSON settings file, relative to the working
+#'   directory (the project); `NULL` for the built-in defaults only (nothing
+#'   is read or written).
+#' @param ... Settings that win over the file, as `name = value`; `word`
+#'   settings as `word = list(...)`. `NULL` values are ignored.
+#' @return A list of all settings.
+#' @examples
+#' str(eco_oql_config(NULL, width = 100))
+#'
+#' f <- file.path(tempdir(), "oql_format.json")
+#' cfg <- eco_oql_config(f) # writes the defaults
+#' writeLines(readLines(f))
+#' unlink(f)
+#' @export
+eco_oql_config <- function(config = "oql_format.json", ...) {
+  cfg <- .oql_defaults()
+  if (!is.null(config)) {
+    if (!file.exists(config)) {
+      write_json_atomic(cfg, config)
+      message(
+        "Wrote the default OQL format settings to ",
+        normalizePath(config),
+        "."
+      )
+    } else {
+      f <- tryCatch(
+        jsonlite::read_json(config, simplifyVector = TRUE),
+        error = function(e) {
+          stop(
+            "Could not read the OQL format settings in ",
+            config,
+            ": ",
+            conditionMessage(e),
+            call. = FALSE
+          )
+        }
+      )
+      cfg <- .oql_merge(cfg, f, config)
+    }
+  }
+  cfg <- .oql_merge(cfg, list(...), "the arguments")
+  .oql_check(cfg, config)
+  cfg
+}
+
+#' Built-in settings of the OQL formatter
+#' @keywords internal
+#' @noRd
+.oql_defaults <- function() {
+  list(
+    width = 80L,
+    indent_first = 6L,
+    indent_or = 2L,
+    break_is_lists = "width",
+    word = list(
+      font = "Courier New",
+      size_pt = 9,
+      shading = "F4F4F4",
+      colours = list(
+        keyword = "1F4E79",
+        operator = "C55A11",
+        field = "2E7D32",
+        verb = "7030A0",
+        modifier = "7F7F7F"
+      )
+    )
+  )
+}
+
+#' Merge settings into the defaults
+#'
+#' Only names that exist in `base` are taken (others give a warning); `NULL`
+#' values are skipped; lists are merged recursively.
+#' @param base Settings.
+#' @param new Named list (or named vector) of settings that win.
+#' @param from Where `new` comes from, for messages.
+#' @param path Prefix of the setting names, for messages.
+#' @keywords internal
+#' @noRd
+.oql_merge <- function(base, new, from, path = "") {
+  if (!length(new)) {
+    return(base)
+  }
+  if (is.null(names(new)) || !all(nzchar(names(new)))) {
+    stop(
+      "OQL format settings in ",
+      from,
+      " must be named",
+      if (nzchar(path)) paste0(" (`", sub("\\.$", "", path), "`)"),
+      ".",
+      call. = FALSE
+    )
+  }
+  unknown <- setdiff(names(new), names(base))
+  if (length(unknown)) {
+    warning(
+      "Unknown OQL format settings in ",
+      from,
+      ", ignored: ",
+      paste0("`", path, unknown, "`", collapse = ", "),
+      call. = FALSE
+    )
+  }
+  for (k in intersect(names(new), names(base))) {
+    if (is.null(new[[k]])) {
+      next
+    }
+    base[[k]] <- if (is.list(base[[k]])) {
+      .oql_merge(base[[k]], as.list(new[[k]]), from, paste0(path, k, "."))
+    } else {
+      new[[k]]
+    }
+  }
+  base
+}
+
+#' Check the settings of the OQL formatter
+#' @keywords internal
+#' @noRd
+.oql_check <- function(cfg, config) {
+  bad <- function(name, must) {
+    stop(
+      "OQL format setting `",
+      name,
+      "`",
+      if (!is.null(config)) paste0(" (", config, " or argument)"),
+      " must be ",
+      must,
+      ".",
+      call. = FALSE
+    )
+  }
+  for (k in c("width", "indent_first", "indent_or")) {
+    if (!eco_is_count(cfg[[k]])) bad(k, "a whole number >= 0")
+  }
+  if (
+    !eco_is_string(cfg$break_is_lists) ||
+      !cfg$break_is_lists %in% c("width", "always", "never")
+  ) {
+    bad("break_is_lists", '"width", "always" or "never"')
+  }
+  w <- cfg$word
+  if (!eco_is_string(w$font)) {
+    bad("word.font", "one string")
+  }
+  if (
+    !is.numeric(w$size_pt) ||
+      length(w$size_pt) != 1 ||
+      is.na(w$size_pt) ||
+      w$size_pt <= 0
+  ) {
+    bad("word.size_pt", "a number > 0")
+  }
+  hex <- function(x) eco_is_string(x) && grepl("^[0-9A-Fa-f]{6}$", x)
+  if (!hex(w$shading)) {
+    bad("word.shading", 'a hex colour without "#", e.g. "F4F4F4"')
+  }
+  for (r in names(w$colours)) {
+    if (!hex(w$colours[[r]])) {
+      bad(paste0("word.colours.", r), 'a hex colour without "#"')
+    }
+  }
+  invisible(cfg)
 }

@@ -14,5 +14,9 @@ The layout of \code{\link[=eco_oql_format]{eco_oql_format()}} only: no styling, 
 indentation.
 }
 \examples{
-eco_oql_format("get works where type is (article or review)", eco_oql_render_text())
+eco_oql_format(
+  "get works where type is (article or review)",
+  eco_oql_render_text(),
+  config = NULL
+)
 }

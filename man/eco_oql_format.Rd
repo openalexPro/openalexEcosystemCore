@@ -4,7 +4,15 @@
 \alias{eco_oql_format}
 \title{Format an OQL query for reading}
 \usage{
-eco_oql_format(oql, render = eco_oql_render_text(), width = 80L)
+eco_oql_format(
+  oql,
+  render = eco_oql_render_text(),
+  width = NULL,
+  indent_first = NULL,
+  indent_or = NULL,
+  break_is_lists = NULL,
+  config = "oql_format.json"
+)
 }
 \arguments{
 \item{oql}{The query: one string (with line breaks) or one string per line.}
@@ -14,6 +22,16 @@ eco_oql_format(oql, render = eco_oql_render_text(), width = 80L)
 three functions.}
 
 \item{width}{Longest line, in characters, for an \code{is (...)} list on one line.}
+
+\item{indent_first}{Indentation of the first term of a broken-up list.}
+
+\item{indent_or}{Spaces before and after \code{OR} in a broken-up list.}
+
+\item{break_is_lists}{When to break up an \code{is (...)} list: \code{"width"},
+\code{"always"} or \code{"never"}.}
+
+\item{config}{The settings file (JSON); \code{NULL} for the built-in defaults
+only. See \code{\link[=eco_oql_config]{eco_oql_config()}}.}
 }
 \value{
 A character vector, one element per output line, as wrapped by the
@@ -43,18 +61,25 @@ joined to the line that opened it.
 \item A \code{has (...)} or \verb{has not (...)} list with two or more terms is broken up:
 \itemize{
 \item the line ends with the opening bracket: \verb{<joiner> <field> <verb> (};
-\item the first term on the next line, indented by 6 spaces;
-\item every further term on its own line, indented by 2 spaces, then \code{OR}, then
-2 spaces, so that the terms line up under the first one;
+\item the first term on the next line, indented by \code{indent_first} spaces
+(default 6);
+\item every further term on its own line: \code{indent_or} spaces (default 2),
+\code{OR}, \code{indent_or} spaces, so that the terms line up under the first one;
 \item the closing bracket \verb{)} alone on the last line, not indented.
 }
 \item The list is split only at an \code{OR} outside quotes and inner brackets: an
 inner group such as \verb{(behaviour OR behavior)} stays on one line, as one
 term, and an \code{OR} inside a quoted phrase (\code{"a or b"}) is part of the phrase.
 \item An \code{is (...)} list (\code{type}, \code{domain}, \code{DOI}, ...) stays on one line unless
-that line is longer than \code{width}; then it is broken up as in rule 3. A
-\code{has (...)} list with one term stays on one line.
+that line is longer than \code{width} (\code{break_is_lists = "width"}, the default;
+\code{"always"} or \code{"never"} break it always or never); then it is broken up as
+in rule 3. A \code{has (...)} list with one term stays on one line.
 }
+
+\strong{Settings.} \code{width}, \code{indent_first}, \code{indent_or} and \code{break_is_lists} come
+from the arguments, then the project's settings file \code{config}
+(\code{oql_format.json}), then the built-in defaults; see \code{\link[=eco_oql_config]{eco_oql_config()}}. If
+the file does not exist, it is written with the defaults.
 
 \strong{Case.} \code{or} outside quotes and the \code{and} that joins conditions are written
 in capitals (\code{OR}, \code{AND}); OQL reads them alike, so this changes nothing.
@@ -85,7 +110,7 @@ q <- c(
   'where title-abstract-keywords has (value* or (behaviour OR behavior) OR "a or b")',
   "and type is (article or review)"
 )
-cat(eco_oql_format(q), sep = "\n")
+cat(eco_oql_format(q, config = NULL), sep = "\n")
 # get works from 2019-2027
 # where title-abstract-keywords has (
 #       value*
@@ -93,12 +118,13 @@ cat(eco_oql_format(q), sep = "\n")
 #   OR  "a or b"
 # )
 # AND type is (article OR review)
-cat(eco_oql_format(q, eco_oql_render_html()), sep = "\n")
+cat(eco_oql_format(q, eco_oql_render_html(), config = NULL), sep = "\n")
 
 # as OpenAlex returns it
 cat(
   eco_oql_format(
-    "get works where full text has (coral or reef)\n  and published in 2020"
+    "get works where full text has (coral or reef)\n  and published in 2020",
+    config = NULL
   ),
   sep = "\n"
 )

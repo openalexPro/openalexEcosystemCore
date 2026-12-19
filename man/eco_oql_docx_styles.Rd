@@ -5,22 +5,25 @@
 \title{Word styles for the OQL renderer for pandoc}
 \usage{
 eco_oql_docx_styles(
-  colours = c(keyword = "1F4E79", operator = "C55A11", field = "2E7D32", verb = "7030A0",
-    modifier = "7F7F7F"),
-  font = "Courier New",
-  size_pt = 9,
-  shading = "F4F4F4"
+  colours = NULL,
+  font = NULL,
+  size_pt = NULL,
+  shading = NULL,
+  config = "oql_format.json"
 )
 }
 \arguments{
-\item{colours}{Named hex colours (without \verb{#}) for the roles \code{keyword},
-\code{operator}, \code{field}, \code{verb}, \code{modifier}.}
+\item{colours}{Named hex colours (without \verb{#}) for some or all of the roles
+\code{keyword}, \code{operator}, \code{field}, \code{verb}, \code{modifier}.}
 
 \item{font}{Font of the query (monospaced).}
 
 \item{size_pt}{Font size in points.}
 
 \item{shading}{Background colour of the block (hex, without \verb{#}).}
+
+\item{config}{The settings file (JSON); \code{NULL} for the built-in defaults
+only. See \code{\link[=eco_oql_config]{eco_oql_config()}}.}
 }
 \value{
 One string of XML.
@@ -40,6 +43,10 @@ without the space (\code{OQLoperator}); pandoc finds a style by its name.
 \item Use fonts Google Docs has (Courier New, Arial) if the document goes there:
 it replaces fonts it lacks (pandoc's default Aptos and Consolas) with
 unrelated ones.
+\item Each argument left \code{NULL} comes from the \code{word} settings of \code{config}, then
+the built-in defaults (see \code{\link[=eco_oql_config]{eco_oql_config()}}): Courier New, 9 pt, shading
+\code{F4F4F4}, colours \code{keyword = "1F4E79"}, \code{operator = "C55A11"},
+\code{field = "2E7D32"}, \code{verb = "7030A0"}, \code{modifier = "7F7F7F"}.
 }
 }
 \examples{
@@ -47,5 +54,5 @@ unrelated ones.
 # st <- file.path(dir, "word", "styles.xml")
 # x <- paste(readLines(st, encoding = "UTF-8"), collapse = "\n")
 # writeLines(sub("</w:styles>", paste0(eco_oql_docx_styles(), "</w:styles>"), x, fixed = TRUE), st)
-substr(eco_oql_docx_styles(), 1, 80)
+substr(eco_oql_docx_styles(config = NULL), 1, 80)
 }
