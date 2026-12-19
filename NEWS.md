@@ -1,3 +1,5 @@
+# openalexEcosystemCore (development version)
+
 # openalexEcosystemCore 0.3.0
 
 * `eco_oql_format()` lays out an OQL query for reading (#4): the head line, one condition per line, `has (...)` lists with one term per line (split only at a top-level `OR`), `is (...)` lists broken only when longer than `width`; `or` and the `and` joining conditions in capitals. Reads the OQL OpenAlex returns (multi-line lists are joined) and the flat form. Renderers `eco_oql_render_text()`, `eco_oql_render_html()` and `eco_oql_render_pandoc()` (Word via pandoc, with the styles of `eco_oql_docx_styles()`). The formatted query translates to the same OQO (checked against `/query`); an `and` inside a list keeps its case, since OQL's proximity form fails with `AND`.
