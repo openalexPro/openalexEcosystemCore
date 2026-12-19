@@ -1,4 +1,9 @@
-# openalexEcosystemCore (development)
+# openalexEcosystemCore 0.3.0
+
+* `eco_oql_format()` lays out an OQL query for reading (#4): the head line, one condition per line, `has (...)` lists with one term per line (split only at a top-level `OR`), `is (...)` lists broken only when longer than `width`; `or` and the `and` joining conditions in capitals. Reads the OQL OpenAlex returns (multi-line lists are joined) and the flat form. Renderers `eco_oql_render_text()`, `eco_oql_render_html()` and `eco_oql_render_pandoc()` (Word via pandoc, with the styles of `eco_oql_docx_styles()`). The formatted query translates to the same OQO (checked against `/query`); an `and` inside a list keeps its case, since OQL's proximity form fails with `AND`.
+  Settings (`width`, `indent_first`, `indent_or`, `break_is_lists`, and the `word` font, size, shading and colours) come from the arguments, then the project's `oql_format.json`, then the defaults; `eco_oql_config()` returns them. A missing `oql_format.json` is written with all defaults (with a message); `config = NULL` reads and writes nothing.
+
+# openalexEcosystemCore 0.2.0
 
 * Moved to its own repository, <https://github.com/openalexPro/openalexEcosystemCore> (was `pkg/` of openalexPro_Ecosystem). Install from GitHub with `pak::pak("openalexPro/openalexEcosystemCore")`; `use_compliance()` writes that `Remotes:` entry.
 * Agent skills (#7): `skill_list()` and `skill_install()` list and install package skills (`inst/skills/`) and the ecosystem skills of the root repository (`skills/`, downloaded from `main` or `rev`) for Claude, Codex, Gemini, `.agents` or as zip; `check_skills()` and `expect_valid_skills()` check them; `check_package()` checks STANDARD P11. Ships its own skill `openalex-ecosystemcore`.
